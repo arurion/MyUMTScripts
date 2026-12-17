@@ -482,7 +482,7 @@ namespace UndertaleCorruptor
             var gfxNode = new CorruptNodeItem("【グラフィック崩壊】", null, true);
             rootNodes.Add(gfxNode);
             var sprNode = AddOption(gfxNode.Children, "スプライト(画像)をシャッフル", "ShuffleSprites");
-            AddOption(sprNode.Children, "┗ フリスク(主人公)の見た目を保護", "ProtectFrisk");
+            AddOption(sprNode.Children, "フリスク(主人公)の見た目を保護", "ProtectFrisk");
             AddOption(gfxNode.Children, "背景画像とマップチップをシャッフル", "ShuffleBackgrounds");
 
             var audioNode = new CorruptNodeItem("【オーディオ崩壊】", null, true);
