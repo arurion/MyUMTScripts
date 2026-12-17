@@ -239,7 +239,7 @@ namespace UndertaleCorruptor
             };
 
             BuildTree();
-            var treeRows = new StackLayout { Orientation = Orientation.Vertical, Spacing = 2, Padding = new Padding(6) };
+            var treeRows = new StackLayout { Orientation = Orientation.Vertical, Spacing = 0, Padding = new Padding(6) };
             var nodeCheckBoxes = new Dictionary<CorruptNodeItem, CheckBox>();
             var nodeLabels = new Dictionary<CorruptNodeItem, Label>();
             var nodeRows = new Dictionary<CorruptNodeItem, Control>();
@@ -269,7 +269,7 @@ namespace UndertaleCorruptor
                 }
             }
 
-            void AddTreeRows(TreeGridItemCollection nodes, int depth, CorruptNodeItem? parent, string guidePrefix)
+            void AddTreeRows(TreeGridItemCollection nodes, int depth, CorruptNodeItem? parent, bool[] ancestorHasNext)
             {
                 var nodeList = nodes.OfType<CorruptNodeItem>().ToList();
                 for (int i = 0; i < nodeList.Count; i++)
@@ -277,6 +277,23 @@ namespace UndertaleCorruptor
                     var node = nodeList[i];
                     bool isLast = i == nodeList.Count - 1;
                     nodeParents[node] = parent;
+
+                    var guide = new Drawable { Size = new Size(depth * 22, 24) };
+                    guide.Paint += (s, e) =>
+                    {
+                        if (depth == 0) return;
+                        var pen = new Pen(Colors.LightGrey, 1);
+                        float midY = guide.Height / 2f;
+                        for (int level = 0; level < depth - 1; level++)
+                        {
+                            if (!ancestorHasNext[level]) continue;
+                            float x = level * 22 + 11;
+                            e.Graphics.DrawLine(pen, x, 0, x, guide.Height);
+                        }
+                        float parentX = (depth - 1) * 22 + 11;
+                        e.Graphics.DrawLine(pen, parentX, 0, parentX, isLast ? midY : guide.Height);
+                        e.Graphics.DrawLine(pen, parentX, midY, guide.Width, midY);
+                    };
 
                     var toggle = new Label
                     {
@@ -316,14 +333,13 @@ namespace UndertaleCorruptor
                     {
                         Orientation = Orientation.Horizontal,
                         Spacing = 4,
-                        Padding = new Padding(depth * 22, 0, 0, 0),
-                        Items = { toggle, checkBox, label }
+                        Items = { guide, toggle, checkBox, label }
                     };
                     nodeRows[node] = row;
                     treeRows.Items.Add(row);
 
-                    string childGuide = depth == 0 ? "" : guidePrefix + (isLast ? "   " : "│  ");
-                    AddTreeRows(node.Children, depth + 1, node, childGuide);
+                    var childAncestors = ancestorHasNext.Concat(new[] { !isLast }).ToArray();
+                    AddTreeRows(node.Children, depth + 1, node, childAncestors);
                 }
             }
 
@@ -350,7 +366,7 @@ namespace UndertaleCorruptor
                 }
             }
 
-            AddTreeRows(rootNodes, 0, null, "");
+            AddTreeRows(rootNodes, 0, null, Array.Empty<bool>());
             RefreshTreeRows();
             var treeView = new Scrollable
             {
