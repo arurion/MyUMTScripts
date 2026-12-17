@@ -112,7 +112,6 @@ namespace UndertaleCorruptor
 
         private TextBox txtSeed = null!;
         private TextBox txtPower = null!;
-        private TreeGridView tv = null!;
         private TreeGridItemCollection rootNodes = new();
 
         private Label lblItemPower = null!;
@@ -127,9 +126,9 @@ namespace UndertaleCorruptor
         {
             if (args.Length >= 1) settings.LastInputWin = args[0];
 
-            Title = "Custom Corruptor (Advanced Options - Native Linux)";
-            ClientSize = new Size(640, 860);
-            MinimumSize = new Size(560, 700);
+            Title = "Custom Corruptor (Advanced Options)";
+            ClientSize = new Size(550, 700);
+            MinimumSize = new Size(480, 650);
 
             InitializeUI();
 
@@ -146,7 +145,7 @@ namespace UndertaleCorruptor
 
             var lblFileSection = new Label { Text = "【ファイル設定】", Font = Fonts.Sans(SystemFonts.Default().Size, FontStyle.Bold) };
 
-            txtInputWin = new TextBox { Text = settings.LastInputWin, Width = 340 };
+            txtInputWin = new TextBox { Text = settings.LastInputWin, Width = 300 };
             var btnBrowseInput = new Button { Text = "参照...", Width = 70 };
             btnBrowseInput.Click += (s, e) =>
             {
@@ -169,7 +168,7 @@ namespace UndertaleCorruptor
                 Items = { new Label { Text = "入力 .win:", Width = 100, VerticalAlignment = VerticalAlignment.Center }, txtInputWin, btnBrowseInput }
             };
 
-            txtRunnerPath = new TextBox { Text = settings.RunnerPath, Width = 340 };
+            txtRunnerPath = new TextBox { Text = settings.RunnerPath, Width = 300 };
             var btnBrowseRunner = new Button { Text = "参照...", Width = 70 };
             btnBrowseRunner.Click += (s, e) =>
             {
@@ -203,7 +202,7 @@ namespace UndertaleCorruptor
                 Items = { chkUseBox64, new Label { Text = "box64コマンド:", VerticalAlignment = VerticalAlignment.Center }, txtBox64Path }
             };
 
-            txtProductionDir = new TextBox { Text = settings.ProductionOutputBaseDir, Width = 340 };
+            txtProductionDir = new TextBox { Text = settings.ProductionOutputBaseDir, Width = 300 };
             var btnBrowseProdDir = new Button { Text = "参照...", Width = 70 };
             btnBrowseProdDir.Click += (s, e) =>
             {
@@ -235,38 +234,65 @@ namespace UndertaleCorruptor
             var topBar = new StackLayout
             {
                 Orientation = Orientation.Horizontal,
-                Spacing = 10,
-                Items = { lblSeed, txtSeed, btnRandomSeed, new StackLayoutItem(null, true), lblPower, txtPower }
-            };
-
-            tv = new TreeGridView { Size = new Size(590, 340), ShowHeader = true };
-            var chkCell = new CheckBoxCell(0);
-            var colCheck = new GridColumn { HeaderText = "", DataCell = chkCell, Width = 40, Editable = true };
-            var colText = new GridColumn { HeaderText = "崩壊オプション", DataCell = new TextBoxCell(1), Expand = true };
-            tv.Columns.Add(colCheck);
-            tv.Columns.Add(colText);
-
-            tv.CellEdited += (s, e) =>
-            {
-                if (e.Item is CorruptNodeItem node)
-                {
-                    bool newCheck = (bool)node.Values[0];
-                    node.SetCheckedRecursive(newCheck);
-                    tv.ReloadData();
-                }
+                Spacing = 6,
+                Items = { lblSeed, txtSeed, btnRandomSeed, lblPower, txtPower }
             };
 
             BuildTree();
-            tv.DataStore = rootNodes;
+            var treeRows = new StackLayout { Orientation = Orientation.Vertical, Spacing = 2, Padding = new Padding(6) };
+            var nodeCheckBoxes = new Dictionary<CorruptNodeItem, CheckBox>();
+            var nodeLabels = new Dictionary<CorruptNodeItem, Label>();
 
-            lblItemPower = new Label { Text = "項目を選択してください (個別設定可能)" };
-            txtItemPower = new TextBox { Width = 60, Enabled = false };
-            btnSetItemPower = new Button { Text = "適用", Enabled = false, Width = 60 };
-            btnResetItemPower = new Button { Text = "デフォルトに戻す", Enabled = false, Width = 130 };
-
-            tv.SelectedItemChanged += (s, e) =>
+            void RefreshTreeRows()
             {
-                if (tv.SelectedItem is CorruptNodeItem node && node.Option != null && node.Option.TagName != "ProtectFrisk")
+                foreach (var pair in nodeCheckBoxes)
+                {
+                    pair.Value.Checked = pair.Key.IsChecked;
+                    pair.Key.UpdateDisplay();
+                    nodeLabels[pair.Key].Text = pair.Key.DisplayTitle;
+                }
+            }
+
+            void AddTreeRows(TreeGridItemCollection nodes, int depth)
+            {
+                foreach (CorruptNodeItem node in nodes.OfType<CorruptNodeItem>())
+                {
+                    var checkBox = new CheckBox { Checked = node.IsChecked };
+                    var label = new Label
+                    {
+                        Text = node.DisplayTitle,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Font = node.Option == null
+                            ? Fonts.Sans(SystemFonts.Default().Size, FontStyle.Bold)
+                            : Fonts.Sans(SystemFonts.Default().Size)
+                    };
+                    nodeCheckBoxes[node] = checkBox;
+                    nodeLabels[node] = label;
+
+                    checkBox.CheckedChanged += (s, e) =>
+                    {
+                        node.SetCheckedRecursive(checkBox.Checked ?? false);
+                        RefreshTreeRows();
+                    };
+                    label.MouseDown += (s, e) => SelectNode(node);
+
+                    treeRows.Items.Add(new StackLayout
+                    {
+                        Orientation = Orientation.Horizontal,
+                        Spacing = 4,
+                        Padding = new Padding(depth * 22, 0, 0, 0),
+                        Items = { checkBox, label }
+                    });
+                    AddTreeRows(node.Children, depth + 1);
+                }
+            }
+
+            void SelectNode(CorruptNodeItem node)
+            {
+                foreach (var pair in nodeLabels)
+                    pair.Value.BackgroundColor = pair.Key == node ? Colors.LightBlue : Colors.Transparent;
+
+                if (node.Option != null && node.Option.TagName != "ProtectFrisk")
                 {
                     lblItemPower.Text = $"選択中: {node.Option.OriginalText}";
                     txtItemPower.Enabled = true;
@@ -282,11 +308,25 @@ namespace UndertaleCorruptor
                     btnResetItemPower.Enabled = false;
                     txtItemPower.Text = "";
                 }
+            }
+
+            AddTreeRows(rootNodes, 0);
+            var treeView = new Scrollable
+            {
+                Content = treeRows,
+                Border = BorderType.Line,
+                BackgroundColor = Colors.White
             };
+
+            lblItemPower = new Label { Text = "項目を選択してください (個別設定可能)" };
+            txtItemPower = new TextBox { Width = 50, Enabled = false };
+            btnSetItemPower = new Button { Text = "適用", Enabled = false, Width = 50 };
+            btnResetItemPower = new Button { Text = "デフォルトに戻す", Enabled = false, Width = 110 };
 
             btnSetItemPower.Click += (s, e) =>
             {
-                if (tv.SelectedItem is CorruptNodeItem node && node.Option != null)
+                var node = nodeLabels.FirstOrDefault(pair => pair.Value.BackgroundColor == Colors.LightBlue).Key;
+                if (node?.Option != null)
                 {
                     if (float.TryParse(txtItemPower.Text, out float p))
                     {
@@ -294,36 +334,35 @@ namespace UndertaleCorruptor
                         if (p > 1f) p = 1f;
                         node.Option.Power = p;
                         txtItemPower.Text = p.ToString("F2");
-                        node.UpdateDisplay();
-                        tv.ReloadData();
+                        RefreshTreeRows();
                     }
                 }
             };
 
             btnResetItemPower.Click += (s, e) =>
             {
-                if (tv.SelectedItem is CorruptNodeItem node && node.Option != null)
+                var node = nodeLabels.FirstOrDefault(pair => pair.Value.BackgroundColor == Colors.LightBlue).Key;
+                if (node?.Option != null)
                 {
                     node.Option.Power = -1f;
                     txtItemPower.Text = "";
-                    node.UpdateDisplay();
-                    tv.ReloadData();
+                    RefreshTreeRows();
                 }
             };
 
             var itemPowerBar = new StackLayout
             {
                 Orientation = Orientation.Horizontal,
-                Spacing = 10,
+                Spacing = 6,
                 Items = { txtItemPower, btnSetItemPower, btnResetItemPower }
             };
 
             var btnApply = new Button
             {
                 Text = "Corrupt !!",
-                Size = new Size(200, 45),
+                Size = new Size(180, 40),
                 BackgroundColor = Colors.LightCoral,
-                Font = Fonts.Sans(SystemFonts.Default().Size + 2, FontStyle.Bold)
+                Font = Fonts.Sans(SystemFonts.Default().Size, FontStyle.Bold)
             };
             btnApply.Click += OnCorruptClicked;
 
@@ -333,30 +372,42 @@ namespace UndertaleCorruptor
             btnProductionRun = new Button { Text = "本番起動", Size = new Size(140, 40), Enabled = false, BackgroundColor = Colors.LightGoldenrodYellow };
             btnProductionRun.Click += (s, e) => OnProductionRunClicked();
 
-            var actionBar = new StackLayout
+            var actionBar = new TableLayout
+            {
+                Spacing = new Size(0, 0),
+                Rows = { new TableRow(null, btnApply, null) }
+            };
+
+            var launchBar = new StackLayout
             {
                 Orientation = Orientation.Horizontal,
-                HorizontalContentAlignment = HorizontalAlignment.Center,
-                Spacing = 15,
-                Items = { btnApply, btnTestRun, btnProductionRun }
+                Spacing = 10,
+                Items = { btnTestRun, btnProductionRun }
+            };
+            var fileSettings = new StackLayout
+            {
+                Orientation = Orientation.Vertical,
+                Spacing = 6,
+                Padding = new Padding(6),
+                Items = { rowInput, rowRunner, rowBox64, rowProdDir, launchBar }
+            };
+            var fileExpander = new Expander
+            {
+                Header = lblFileSection,
+                Content = fileSettings,
+                Expanded = string.IsNullOrWhiteSpace(settings.LastInputWin)
             };
 
             var layout = new DynamicLayout { Padding = new Padding(15), Spacing = new Size(8, 8) };
             layout.Add(lblInfo);
-            layout.BeginVertical(new Padding(0, 8, 0, 4));
-            layout.Add(lblFileSection);
-            layout.Add(rowInput);
-            layout.Add(rowRunner);
-            layout.Add(rowBox64);
-            layout.Add(rowProdDir);
-            layout.EndVertical();
             layout.Add(topBar);
-            layout.Add(tv, yscale: true);
+            layout.Add(treeView, yscale: true);
             layout.Add(lblItemPower);
             layout.Add(itemPowerBar);
-            layout.Add(actionBar);
+            layout.Add(actionBar, xscale: true);
+            layout.Add(fileExpander);
 
-            Content = new Scrollable { Content = layout };
+            Content = layout;
         }
 
         private void BuildTree()
@@ -492,7 +543,7 @@ namespace UndertaleCorruptor
             ApplyOpt("CorruptObjScale", out bool optCorruptObjScale, out float powCorruptObjScale);
             ApplyOpt("CorruptRoomBG", out bool optCorruptRoomBG, out float powCorruptRoomBG);
 
-            string cacheDir = Path.Combine(Path.GetTempPath(), "UndertaleCorruptor_cache");
+            string cacheDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", "UndertaleCorruptor");
             Directory.CreateDirectory(cacheDir);
             string cacheOutput = Path.Combine(cacheDir, $"corrupt_seed{seedValue}.win");
 
