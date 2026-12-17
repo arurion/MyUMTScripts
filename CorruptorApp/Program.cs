@@ -265,7 +265,7 @@ namespace UndertaleCorruptor
                     pair.Key.UpdateDisplay();
                     nodeLabels[pair.Key].Text = pair.Key.DisplayTitle;
                     nodeRows[pair.Key].Visible = IsNodeVisible(pair.Key);
-                    nodeToggles[pair.Key].Text = pair.Key.Children.Count == 0 ? "" : (pair.Key.Expanded ? "▼" : "▶");
+                    nodeToggles[pair.Key].Text = pair.Key.Children.Count == 0 ? "" : (pair.Key.Expanded ? "−" : "+");
                 }
             }
 
@@ -297,11 +297,13 @@ namespace UndertaleCorruptor
 
                     var toggle = new Label
                     {
-                        Text = node.Children.Count == 0 ? "" : "▼",
+                        Text = node.Children.Count == 0 ? "" : "−",
                         Width = 16,
                         TextAlignment = TextAlignment.Center,
                         VerticalAlignment = VerticalAlignment.Center,
-                        TextColor = Colors.Gray
+                        TextColor = Colors.Gray,
+                        BackgroundColor = Colors.White,
+                        Font = Fonts.Sans(SystemFonts.Default().Size, FontStyle.Bold)
                     };
                     var checkBox = new CheckBox { Checked = node.IsChecked };
                     var label = new Label
