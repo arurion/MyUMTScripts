@@ -286,13 +286,6 @@ namespace UndertaleCorruptor
                         VerticalAlignment = VerticalAlignment.Center,
                         TextColor = Colors.Gray
                     };
-                    var guide = new Label
-                    {
-                        Text = depth == 0 ? "" : guidePrefix + (isLast ? "└─" : "├─"),
-                        VerticalAlignment = VerticalAlignment.Center,
-                        TextColor = Colors.LightGrey,
-                        Font = Fonts.Monospace(SystemFonts.Default().Size)
-                    };
                     var checkBox = new CheckBox { Checked = node.IsChecked };
                     var label = new Label
                     {
@@ -323,8 +316,8 @@ namespace UndertaleCorruptor
                     {
                         Orientation = Orientation.Horizontal,
                         Spacing = 4,
-                        Padding = new Padding(depth * 6, 0, 0, 0),
-                        Items = { guide, toggle, checkBox, label }
+                        Padding = new Padding(depth * 22, 0, 0, 0),
+                        Items = { toggle, checkBox, label }
                     };
                     nodeRows[node] = row;
                     treeRows.Items.Add(row);
