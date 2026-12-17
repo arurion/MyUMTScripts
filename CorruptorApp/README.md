@@ -12,6 +12,7 @@ PC故障後、Android端末のTermux + PRoot Ubuntu ARM64で開発していま�
 - 一時フォルダへの生成とテスト起動
 - 本番用フォルダを作成しての起動
 - Box64経由起動の切り替え
+- GUIなしでSeed/Power/項目を指定して生成するCLIモード
 - 入力ファイル、ランナー、保存先などの設定永続化
 
 ## ビルド
@@ -41,6 +42,20 @@ export DOTNET_GCHeapHardLimit=1C0000000
 export DOTNET_gcServer=0
 export DOTNET_EnableDiagnostics=0
 ```
+
+## CLIモード（GUIなし生成）
+
+Termux等でGUI操作を挟まずに生成できます。既定は全項目有効・Seed 0・Power 0.6で、GUIの初期値と同じです。
+
+```bash
+dotnet CorruptorApp.dll --input data_original.win --output data.win --seed 0 --power 0.6
+dotnet CorruptorApp.dll --list-options
+dotnet CorruptorApp.dll --input data_original.win --output data.win --only ShuffleSprites,ProtectFrisk --power-for ShuffleSprites=0.8
+```
+
+- `--only` / `--disable` / `--power-for 項目=0〜1` で項目と個別Powerを指定できます
+- 入力と出力が同じパスなら中止します。既存の出力は `--force` なしでは上書きしません
+- 生成後は出力を再読み込みして検証し（`--no-verify` で省略可）、`<出力>.settings.txt` にSeed/Power/有効項目を残します（`--no-settings` で省略可）
 
 ## 未検証
 
