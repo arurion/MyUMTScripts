@@ -47,6 +47,8 @@ export DOTNET_EnableDiagnostics=0
 - Steam／Proton ARM互換経由でのUNDERTALE実データ起動
 - Termux実機でのGUI操作、録画、編集までの一連の流れ
 
-## ライセンス注意
+## ライセンス
 
-UndertaleModLibを参照しています。配布する場合は、UndertaleModTool側のGPL-3.0条件を確認してください。
+CorruptorAppは、GNU General Public License v3.0（GPL-3.0）のもとで配布します。詳細は[LICENSE](LICENSE)を参照してください。
+
+CorruptorAppはGPL-3.0で配布されているUndertaleModToolの`UndertaleModLib`を参照しています。UndertaleModToolおよびUndertaleModLibの著作権は、それぞれの権利者に帰属します。
