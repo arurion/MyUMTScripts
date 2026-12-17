@@ -242,6 +242,20 @@ namespace UndertaleCorruptor
             var treeRows = new StackLayout { Orientation = Orientation.Vertical, Spacing = 2, Padding = new Padding(6) };
             var nodeCheckBoxes = new Dictionary<CorruptNodeItem, CheckBox>();
             var nodeLabels = new Dictionary<CorruptNodeItem, Label>();
+            var nodeRows = new Dictionary<CorruptNodeItem, Control>();
+            var nodeToggles = new Dictionary<CorruptNodeItem, Label>();
+            var nodeParents = new Dictionary<CorruptNodeItem, CorruptNodeItem?>();
+
+            bool IsNodeVisible(CorruptNodeItem node)
+            {
+                var parent = nodeParents[node];
+                while (parent != null)
+                {
+                    if (!parent.Expanded) return false;
+                    parent = nodeParents[parent];
+                }
+                return true;
+            }
 
             void RefreshTreeRows()
             {
@@ -250,13 +264,35 @@ namespace UndertaleCorruptor
                     pair.Value.Checked = pair.Key.IsChecked;
                     pair.Key.UpdateDisplay();
                     nodeLabels[pair.Key].Text = pair.Key.DisplayTitle;
+                    nodeRows[pair.Key].Visible = IsNodeVisible(pair.Key);
+                    nodeToggles[pair.Key].Text = pair.Key.Children.Count == 0 ? "" : (pair.Key.Expanded ? "▼" : "▶");
                 }
             }
 
-            void AddTreeRows(TreeGridItemCollection nodes, int depth)
+            void AddTreeRows(TreeGridItemCollection nodes, int depth, CorruptNodeItem? parent, string guidePrefix)
             {
-                foreach (CorruptNodeItem node in nodes.OfType<CorruptNodeItem>())
+                var nodeList = nodes.OfType<CorruptNodeItem>().ToList();
+                for (int i = 0; i < nodeList.Count; i++)
                 {
+                    var node = nodeList[i];
+                    bool isLast = i == nodeList.Count - 1;
+                    nodeParents[node] = parent;
+
+                    var toggle = new Label
+                    {
+                        Text = node.Children.Count == 0 ? "" : "▼",
+                        Width = 16,
+                        TextAlignment = TextAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        TextColor = Colors.Gray
+                    };
+                    var guide = new Label
+                    {
+                        Text = depth == 0 ? "" : guidePrefix + (isLast ? "└─" : "├─"),
+                        VerticalAlignment = VerticalAlignment.Center,
+                        TextColor = Colors.LightGrey,
+                        Font = Fonts.Monospace(SystemFonts.Default().Size)
+                    };
                     var checkBox = new CheckBox { Checked = node.IsChecked };
                     var label = new Label
                     {
@@ -268,7 +304,14 @@ namespace UndertaleCorruptor
                     };
                     nodeCheckBoxes[node] = checkBox;
                     nodeLabels[node] = label;
+                    nodeToggles[node] = toggle;
 
+                    toggle.MouseDown += (s, e) =>
+                    {
+                        if (node.Children.Count == 0) return;
+                        node.Expanded = !node.Expanded;
+                        RefreshTreeRows();
+                    };
                     checkBox.CheckedChanged += (s, e) =>
                     {
                         node.SetCheckedRecursive(checkBox.Checked ?? false);
@@ -276,14 +319,18 @@ namespace UndertaleCorruptor
                     };
                     label.MouseDown += (s, e) => SelectNode(node);
 
-                    treeRows.Items.Add(new StackLayout
+                    var row = new StackLayout
                     {
                         Orientation = Orientation.Horizontal,
                         Spacing = 4,
-                        Padding = new Padding(depth * 22, 0, 0, 0),
-                        Items = { checkBox, label }
-                    });
-                    AddTreeRows(node.Children, depth + 1);
+                        Padding = new Padding(depth * 6, 0, 0, 0),
+                        Items = { guide, toggle, checkBox, label }
+                    };
+                    nodeRows[node] = row;
+                    treeRows.Items.Add(row);
+
+                    string childGuide = depth == 0 ? "" : guidePrefix + (isLast ? "   " : "│  ");
+                    AddTreeRows(node.Children, depth + 1, node, childGuide);
                 }
             }
 
@@ -310,7 +357,8 @@ namespace UndertaleCorruptor
                 }
             }
 
-            AddTreeRows(rootNodes, 0);
+            AddTreeRows(rootNodes, 0, null, "");
+            RefreshTreeRows();
             var treeView = new Scrollable
             {
                 Content = treeRows,
