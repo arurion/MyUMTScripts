@@ -7,12 +7,15 @@
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
-
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="11.3.8" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.8" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.8" />
-    <!-- UndertaleModToolをMyUMTScriptsと同じ階層にcloneする想定 -->
-    <ProjectReference Include="../../UndertaleModTool/UndertaleModLib/UndertaleModLib.csproj" />
+    <ProjectReference Include="../UndertaleCorruptor.Core/UndertaleCorruptor.Core.csproj" />
+    <Compile Include="../Shared/WinFileTree.cs" Link="WinFileTree.cs" />
+    <Compile Include="../Shared/App.axaml.cs" Link="App.axaml.cs" />
+    <AvaloniaXaml Include="../Shared/App.axaml" Link="App.axaml" />
+    <AvaloniaXaml Include="../Shared/ClassicTreeStyles.axaml" Link="ClassicTreeStyles.axaml" />
+    <TrimmerRootAssembly Include="UndertaleModLib" />
   </ItemGroup>
 </Project>

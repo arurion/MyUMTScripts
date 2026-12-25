@@ -1,25 +1,24 @@
 using System;
 using Avalonia;
 
-namespace UndertaleCorruptor
+namespace UndertaleCorruptor;
+
+internal static class Program
 {
-    internal static class Program
+    public static string[] StartupArgs { get; private set; } = Array.Empty<string>();
+
+    [STAThread]
+    public static int Main(string[] args)
     {
-        public static string[] StartupArgs { get; private set; } = Array.Empty<string>();
+        if (SharedCli.IsCliInvocation(args))
+            return SharedCli.RunCorruptor(args);
 
-        [STAThread]
-        public static int Main(string[] args)
-        {
-            if (Cli.IsCliInvocation(args))
-                return Cli.Run(args);
-
-            StartupArgs = args;
-            return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
-        }
-
-        public static AppBuilder BuildAvaloniaApp() =>
-            AppBuilder.Configure<App>()
-                .UsePlatformDetect()
-                .LogToTrace();
+        StartupArgs = args;
+        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
+
+    public static AppBuilder BuildAvaloniaApp() =>
+        AppBuilder.Configure<App>()
+            .UsePlatformDetect()
+            .LogToTrace();
 }

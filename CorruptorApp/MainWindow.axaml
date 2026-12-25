@@ -179,7 +179,7 @@
                 <TextBlock x:Name="LblConfigPaths" FontSize="11.5" Foreground="#475569"
                            TextWrapping="Wrap" LineHeight="18" />
                 <TextBlock FontSize="11.5" Foreground="#475569" TextWrapping="Wrap" LineHeight="18"
-                           Text="生成したファイルは ~/.cache/UndertaleCorruptor/ に、原本のバックアップはその中の original/ に保存されます。" />
+                           Text="生成した一時ファイルはキャッシュフォルダに、原本のバックアップと履歴ログはデータフォルダ（original/ と history.log）に保存されます。旧バージョンの保存場所にあるファイルは移動・削除しません。" />
               </StackPanel>
             </Border>
           </StackPanel>

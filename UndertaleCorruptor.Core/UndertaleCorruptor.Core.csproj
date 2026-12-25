@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- UndertaleModToolをMyUMTScriptsと同じ階層にcloneする想定 -->
+    <ProjectReference Include="../../UndertaleModTool/UndertaleModLib/UndertaleModLib.csproj" />
+  </ItemGroup>
+</Project>

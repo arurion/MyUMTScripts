@@ -439,7 +439,7 @@ namespace UndertaleCorruptor
                     break;
 
                 case Key.Space:
-                    node.SetCheckedRecursive(!node.IsChecked);
+                    node.SetCheckedRecursive(node.IsCheckedNullable != true);
                     e.Handled = true;
                     break;
             }
