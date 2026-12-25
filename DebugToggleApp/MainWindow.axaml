@@ -3,60 +3,67 @@
         xmlns:local="using:UndertaleCorruptor"
         x:Class="UndertaleCorruptor.MainWindow"
         Title="Debug Functions Toggle"
-        Width="640" Height="640"
-        MinWidth="480" MinHeight="460"
+        Width="620" Height="640"
+        MinWidth="460" MinHeight="420"
+        Background="#FFFFFF"
         WindowStartupLocation="CenterScreen">
 
-  <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="10" Margin="15">
-    <TextBlock Grid.Row="0" FontWeight="Bold"
-               Text="global.debugは立てず、チェックした機能だけを強制有効化します。" />
-
-    <Grid Grid.Row="1" ColumnDefinitions="80,*,Auto" ColumnSpacing="6">
-      <TextBlock Grid.Column="0" Text="入力 .win:" VerticalAlignment="Center" />
-      <TextBox x:Name="TxtInputWin" Grid.Column="1" />
-      <Button Grid.Column="2" Content="参照..." Width="70" Click="OnBrowseInputClicked" />
-    </Grid>
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Border Grid.Row="0" Background="#F2F4F7"
+            BorderBrush="#E2E6EC" BorderThickness="0,0,0,1"
+            Padding="14,10">
+      <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <TextBlock Grid.Column="0" Text="対象 .win" FontSize="12" FontWeight="SemiBold"
+                     Foreground="#334155" VerticalAlignment="Center" />
+          <TextBox x:Name="TxtInputWin" Grid.Column="1"
+                   Watermark="data.win のパスを指定..." />
+          <Button Grid.Column="2" Content="参照..." MinWidth="74"
+                  Click="OnBrowseInputClicked" />
+        </Grid>
+        <TextBlock FontSize="11.5" Foreground="#475569"
+                   Text="global.debug は変更せず、選択コード内の if (global.debug == 1) を if (true) に置換" />
+      </StackPanel>
+    </Border>
 
     <ListBox x:Name="DebugTreeList"
-             Grid.Row="2"
+             Grid.Row="1"
              Classes="classicTree"
-             Background="White"
-             BorderBrush="#828790"
-             BorderThickness="1"
              ScrollViewer.HorizontalScrollBarVisibility="Auto">
       <ListBox.ItemTemplate>
         <DataTemplate DataType="local:WinFileTreeNode">
-          <StackPanel Orientation="Horizontal" Height="20" DoubleTapped="OnRowDoubleTapped">
-            <local:TreeBranchControl Node="{Binding}"
-                                     NodeExpanded="{Binding IsExpanded}"
-                                     ToggleRequested="OnBranchToggleRequested" />
-            <CheckBox IsChecked="{Binding IsCheckedNullable, Mode=TwoWay}"
-                      IsThreeState="False"
-                      MinHeight="0" MinWidth="0" Padding="0" Margin="0,0,4,0"
-                      VerticalAlignment="Center" />
-            <Border Classes="nodeLabel" VerticalAlignment="Center">
-              <TextBlock Classes="nodeText"
-                         Text="{Binding DisplayTitle}"
-                         FontWeight="{Binding TextWeight}"
-                         FontSize="12"
-                         VerticalAlignment="Center" />
-            </Border>
-          </StackPanel>
+                <StackPanel Orientation="Horizontal" Height="21" DoubleTapped="OnRowDoubleTapped">
+                  <local:TreeBranchControl Node="{Binding}"
+                                           NodeExpanded="{Binding IsExpanded}"
+                                           ToggleRequested="OnBranchToggleRequested" />
+                  <CheckBox Classes="classicCheck"
+                            IsChecked="{Binding IsCheckedNullable, Mode=TwoWay}"
+                            IsThreeState="False" />
+                  <Border Classes="nodeLabel" VerticalAlignment="Center">
+                    <TextBlock Classes="nodeText"
+                               Text="{Binding DisplayTitle}"
+                               FontWeight="{Binding TextWeight}"
+                               FontSize="12"
+                               VerticalAlignment="Center" />
+                  </Border>
+                </StackPanel>
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
 
-    <Button x:Name="BtnApply"
-            Grid.Row="3"
-            Content="選択した特権を解放！"
-            Width="220" Height="40"
-            HorizontalAlignment="Center"
-            HorizontalContentAlignment="Center"
-            VerticalContentAlignment="Center"
-            Background="LightBlue"
-            FontWeight="Bold"
-            Click="OnApplyClicked" />
-
-    <TextBlock x:Name="LblStatus" Grid.Row="4" Text="" />
+    <Border Grid.Row="2" Background="#F2F4F7"
+            BorderBrush="#E2E6EC" BorderThickness="0,1,0,0"
+            Padding="14,10">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <TextBlock x:Name="LblStatus" Grid.Column="0"
+                   FontSize="12" Foreground="#334155"
+                   VerticalAlignment="Center"
+                   Text="選択中: 0件" />
+        <Button x:Name="BtnApply" Grid.Column="1"
+                Classes="primaryBlue"
+                Content="保存して適用..." MinWidth="148"
+                Click="OnApplyClicked" />
+      </Grid>
+    </Border>
   </Grid>
 </Window>

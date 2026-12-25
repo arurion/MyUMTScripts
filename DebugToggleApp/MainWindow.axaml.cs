@@ -27,9 +27,10 @@ namespace UndertaleCorruptor
 
             _debugTree = new WinFileTreeController(DebugTreeList);
             _debugTree.Load(BuildDebugTree());
+            UpdateSummary();
         }
 
-        private static List<WinFileTreeNode> BuildDebugTree()
+        private List<WinFileTreeNode> BuildDebugTree()
         {
             var roots = new List<WinFileTreeNode>();
             var root = new WinFileTreeNode("【デバッグ機能強制有効化】", null, isChecked: false, isExpanded: true);
@@ -52,10 +53,23 @@ namespace UndertaleCorruptor
                     parent = catNode;
                 }
                 var opt = new CorruptOption { OriginalText = entry.Label, TagName = $"Debug:{i}" };
-                parent.AddChild(entry.Label, opt, isChecked: false, isExpanded: false);
+                var leaf = parent.AddChild(entry.Label, opt, isChecked: false, isExpanded: false);
+                leaf.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(WinFileTreeNode.IsChecked))
+                        UpdateSummary();
+                };
             }
 
             return roots;
+        }
+
+        private void UpdateSummary()
+        {
+            if (_isGenerating || LblStatus == null) return;
+            int count = 0;
+            _debugTree.CollectChecked(_ => count++);
+            LblStatus.Text = $"選択中: {count}件";
         }
 
         private void OnBranchToggleRequested(object? sender, EventArgs e)
@@ -110,10 +124,12 @@ namespace UndertaleCorruptor
             }
 
             var targets = new List<string>();
+            int selectedCount = 0;
             _debugTree.CollectChecked(opt =>
             {
                 if (opt.TagName.StartsWith("Debug:", StringComparison.Ordinal))
                 {
+                    selectedCount++;
                     int index = int.Parse(opt.TagName.AsSpan("Debug:".Length), CultureInfo.InvariantCulture);
                     targets.AddRange(DebugCatalog.Entries[index].Targets);
                 }
@@ -155,19 +171,21 @@ namespace UndertaleCorruptor
 
             _isGenerating = true;
             BtnApply.IsEnabled = false;
-            LblStatus.Text = "生成中...（画面はそのまま操作できます）";
+            LblStatus.Text = $"適用中 ({selectedCount}件)...";
 
             try
             {
                 var (backupPath, queued) = await Task.Run(() => DebugEngine.Apply(inputPath, outputPath, targets));
-                LblStatus.Text = "生成完了";
+                _isGenerating = false;
+                LblStatus.Text = $"完了: {queued}箇所を書き換え — {Path.GetFileName(outputPath)}";
                 await ShowMessageAsync("完了",
-                    $"完了しました！\n\n書き換え対象コード: {queued}件\n[出力]\n{outputPath}\n\n[原本バックアップ]\n{backupPath}");
+                    $"書き換え対象コード: {queued}件\n\n[出力]\n{outputPath}\n\n[原本バックアップ]\n{backupPath}");
             }
             catch (Exception ex)
             {
-                LblStatus.Text = "エラー";
-                await ShowMessageAsync("エラー", "エラーが発生しました:\n" + ex.Message);
+                _isGenerating = false;
+                LblStatus.Text = "エラー: " + ex.Message;
+                await ShowMessageAsync("エラー", ex.Message);
             }
             finally
             {

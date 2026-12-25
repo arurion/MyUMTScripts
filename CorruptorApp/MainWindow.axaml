@@ -2,43 +2,62 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:UndertaleCorruptor"
         x:Class="UndertaleCorruptor.MainWindow"
-        Title="Custom Corruptor (Advanced Options)"
-        Width="640" Height="840"
-        MinWidth="560" MinHeight="720"
+        Title="UNDERTALE Corruptor"
+        Width="660" Height="760"
+        MinWidth="560" MinHeight="560"
+        Background="#FFFFFF"
         WindowStartupLocation="CenterScreen">
 
-  <Grid RowDefinitions="Auto,Auto,*,Auto,Auto,Auto" RowSpacing="8" Margin="15">
-    <TextBlock Grid.Row="0" FontWeight="Bold"
-               Text="破壊する項目とPowerを指定してください。&#x0a;各項目をクリックすると、個別にPowerを微調整できます。" />
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Border Grid.Row="0" Background="#F2F4F7"
+            BorderBrush="#E2E6EC" BorderThickness="0,0,0,1"
+            Padding="14,10">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+        <TextBlock Grid.Column="0" Text="対象 .win" FontSize="12" FontWeight="SemiBold"
+                   Foreground="#334155" VerticalAlignment="Center" />
+        <TextBox x:Name="TxtInputWin" Grid.Column="1"
+                 Watermark="data.win のパスを指定..."
+                 TextChanged="OnSettingsTextChanged" />
+        <Button Grid.Column="2" Content="参照..." MinWidth="74"
+                Click="OnBrowseInputClicked" />
+      </Grid>
+    </Border>
 
-    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6">
-      <TextBlock Text="Seed:" VerticalAlignment="Center" />
-      <TextBox x:Name="TxtSeed" Text="0" Width="90" />
-      <Button x:Name="BtnRandomSeed" Content="乱数" Width="56" Click="OnRandomSeedClicked" />
-      <TextBlock Text="全体(Base) Power:" Margin="10,0,0,0" VerticalAlignment="Center" />
-      <TextBox x:Name="TxtPower" Text="0.6" Width="60" />
-    </StackPanel>
-
-    <TabControl Grid.Row="2">
+    <TabControl Grid.Row="1" Background="#FFFFFF">
       <TabItem Header="コラプト">
-        <Grid RowDefinitions="*,Auto,Auto" RowSpacing="6" Margin="6">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <Border Grid.Row="0" Background="#F8F9FB"
+                  BorderBrush="#E8ECF2" BorderThickness="0,1,0,1"
+                  Padding="14,8">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,24,Auto,*,Auto" ColumnSpacing="8">
+              <TextBlock Grid.Column="0" Text="Seed" FontSize="12" VerticalAlignment="Center" />
+              <TextBox x:Name="TxtSeed" Grid.Column="1" Text="0" Width="92" />
+              <Button x:Name="BtnRandomSeed" Grid.Column="2" Content="乱数" MinWidth="56"
+                      Click="OnRandomSeedClicked" />
+              <TextBlock Grid.Column="4" Text="全体 Power" FontSize="12" VerticalAlignment="Center" />
+              <Slider x:Name="SldBasePower" Grid.Column="5"
+                      Minimum="0" Maximum="1" Value="0.6"
+                      TickFrequency="0.05"
+                      VerticalAlignment="Center"
+                      ValueChanged="OnBasePowerSliderChanged" />
+              <TextBox x:Name="TxtPower" Grid.Column="6" Text="0.60" Width="56"
+                       TextChanged="OnBasePowerTextChanged" />
+            </Grid>
+          </Border>
+
           <ListBox x:Name="CorruptTreeList"
-                   Grid.Row="0"
+                   Grid.Row="1"
                    Classes="classicTree"
-                   Background="White"
-                   BorderBrush="#828790"
-                   BorderThickness="1"
                    ScrollViewer.HorizontalScrollBarVisibility="Auto">
             <ListBox.ItemTemplate>
               <DataTemplate DataType="local:WinFileTreeNode">
-                <StackPanel Orientation="Horizontal" Height="20" DoubleTapped="OnRowDoubleTapped">
+                <StackPanel Orientation="Horizontal" Height="21" DoubleTapped="OnRowDoubleTapped">
                   <local:TreeBranchControl Node="{Binding}"
                                            NodeExpanded="{Binding IsExpanded}"
                                            ToggleRequested="OnBranchToggleRequested" />
-                  <CheckBox IsChecked="{Binding IsCheckedNullable, Mode=TwoWay}"
-                            IsThreeState="False"
-                            MinHeight="0" MinWidth="0" Padding="0" Margin="0,0,4,0"
-                            VerticalAlignment="Center" />
+                  <CheckBox Classes="classicCheck"
+                            IsChecked="{Binding IsCheckedNullable, Mode=TwoWay}"
+                            IsThreeState="False" />
                   <Border Classes="nodeLabel" VerticalAlignment="Center">
                     <TextBlock Classes="nodeText"
                                Text="{Binding DisplayTitle}"
@@ -51,37 +70,55 @@
             </ListBox.ItemTemplate>
           </ListBox>
 
-          <TextBlock x:Name="LblItemPower" Grid.Row="1"
-                     Text="項目を選択してください (個別設定可能)" />
-          <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6">
-            <TextBox x:Name="TxtItemPower" Width="60" IsEnabled="False" />
-            <Button x:Name="BtnSetItemPower" Content="適用" Width="60" IsEnabled="False" Click="OnSetItemPowerClicked" />
-            <Button x:Name="BtnResetItemPower" Content="デフォルトに戻す" Width="130" IsEnabled="False" Click="OnResetItemPowerClicked" />
-          </StackPanel>
+          <Border Grid.Row="2" Background="#F8F9FB"
+                  BorderBrush="#E8ECF2" BorderThickness="0,1,0,0"
+                  Padding="14,8" MinHeight="60">
+            <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
+              <TextBlock x:Name="LblItemPower" Grid.Row="0"
+                         FontSize="12" Foreground="#475569"
+                         Text="個別 Power — 項目を選択" />
+              <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <Slider x:Name="SldItemPower" Grid.Column="0"
+                        Minimum="0" Maximum="1" Value="0.6"
+                        TickFrequency="0.05"
+                        IsEnabled="False"
+                        VerticalAlignment="Center"
+                        ValueChanged="OnItemPowerSliderChanged" />
+                <TextBox x:Name="TxtItemPower" Grid.Column="1" Width="56"
+                         IsEnabled="False" Watermark="既定"
+                         TextChanged="OnItemPowerTextChanged" />
+                <Button x:Name="BtnResetItemPower" Grid.Column="2"
+                        Content="既定に戻す" MinWidth="92"
+                        IsEnabled="False"
+                        Click="OnResetItemPowerClicked" />
+              </Grid>
+            </Grid>
+          </Border>
         </Grid>
       </TabItem>
 
       <TabItem Header="デバッグ機能">
-        <Grid RowDefinitions="Auto,*" RowSpacing="6" Margin="6">
-          <TextBlock Grid.Row="0"
-                     Text="global.debugは立てず、選択した機能だけを強制有効化します（既定オフ）" />
+        <Grid RowDefinitions="Auto,*">
+          <Border Grid.Row="0" Background="#F8F9FB"
+                  BorderBrush="#E8ECF2" BorderThickness="0,1,0,1"
+                  Padding="14,8">
+            <TextBlock FontSize="12" Foreground="#475569"
+                       Text="global.debug は変更せず、選択コード内の if (global.debug == 1) のみ有効化します（既定オフ）" />
+          </Border>
+
           <ListBox x:Name="DebugTreeList"
                    Grid.Row="1"
                    Classes="classicTree"
-                   Background="White"
-                   BorderBrush="#828790"
-                   BorderThickness="1"
                    ScrollViewer.HorizontalScrollBarVisibility="Auto">
             <ListBox.ItemTemplate>
               <DataTemplate DataType="local:WinFileTreeNode">
-                <StackPanel Orientation="Horizontal" Height="20" DoubleTapped="OnRowDoubleTapped">
+                <StackPanel Orientation="Horizontal" Height="21" DoubleTapped="OnRowDoubleTapped">
                   <local:TreeBranchControl Node="{Binding}"
                                            NodeExpanded="{Binding IsExpanded}"
                                            ToggleRequested="OnBranchToggleRequested" />
-                  <CheckBox IsChecked="{Binding IsCheckedNullable, Mode=TwoWay}"
-                            IsThreeState="False"
-                            MinHeight="0" MinWidth="0" Padding="0" Margin="0,0,4,0"
-                            VerticalAlignment="Center" />
+                  <CheckBox Classes="classicCheck"
+                            IsChecked="{Binding IsCheckedNullable, Mode=TwoWay}"
+                            IsThreeState="False" />
                   <Border Classes="nodeLabel" VerticalAlignment="Center">
                     <TextBlock Classes="nodeText"
                                Text="{Binding DisplayTitle}"
@@ -95,61 +132,65 @@
           </ListBox>
         </Grid>
       </TabItem>
+
+      <TabItem Header="起動・出力設定">
+        <Border BorderBrush="#E8ECF2" BorderThickness="0,1,0,0" Padding="18,16">
+          <StackPanel Spacing="14" MaxWidth="620" HorizontalAlignment="Left">
+            <TextBlock FontSize="12" Foreground="#475569"
+                       Text="テスト起動・本番起動を行う場合のみ設定します。" />
+
+            <Grid ColumnDefinitions="96,*,Auto" ColumnSpacing="8">
+              <TextBlock Grid.Column="0" Text="ランナー" FontSize="12" VerticalAlignment="Center" />
+              <TextBox x:Name="TxtRunnerPath" Grid.Column="1" Width="360"
+                       Watermark="UNDERTALE runner の実行ファイル"
+                       TextChanged="OnSettingsTextChanged" />
+              <Button Grid.Column="2" Content="参照..." MinWidth="74"
+                      Click="OnBrowseRunnerClicked" />
+            </Grid>
+
+            <Grid ColumnDefinitions="96,Auto,*" ColumnSpacing="8">
+              <TextBlock Grid.Column="0" Text="Box64" FontSize="12" VerticalAlignment="Center" />
+              <CheckBox x:Name="ChkUseBox64" Grid.Column="1"
+                        Content="経由で起動" FontSize="12"
+                        VerticalAlignment="Center"
+                        IsCheckedChanged="OnBox64OptionChanged" />
+              <TextBox x:Name="TxtBox64Path" Grid.Column="2"
+                       Watermark="box64"
+                       TextChanged="OnBox64OptionChanged" />
+            </Grid>
+
+            <Grid ColumnDefinitions="96,*,Auto" ColumnSpacing="8">
+              <TextBlock Grid.Column="0" Text="本番保存先" FontSize="12" VerticalAlignment="Center" />
+              <TextBox x:Name="TxtProductionDir" Grid.Column="1" Width="360"
+                       Watermark="日時＋Seed別フォルダの出力先"
+                       TextChanged="OnSettingsTextChanged" />
+              <Button Grid.Column="2" Content="参照..." MinWidth="74"
+                      Click="OnBrowseProdDirClicked" />
+            </Grid>
+          </StackPanel>
+        </Border>
+      </TabItem>
     </TabControl>
 
-    <Button x:Name="BtnApply"
-            Grid.Row="3"
-            Content="Corrupt !!"
-            Width="180" Height="40"
-            HorizontalAlignment="Center"
-            HorizontalContentAlignment="Center"
-            VerticalContentAlignment="Center"
-            Background="LightCoral"
-            FontWeight="Bold"
-            Click="OnCorruptClicked" />
-
-    <TextBlock x:Name="LblStatus" Grid.Row="4" Text="" />
-
-    <Expander x:Name="FileExpander" Grid.Row="5" HorizontalAlignment="Stretch">
-      <Expander.Header>
-        <TextBlock Text="【ファイル設定】" FontWeight="Bold" />
-      </Expander.Header>
-      <StackPanel Spacing="6" Margin="6">
-        <Grid ColumnDefinitions="100,*,Auto" ColumnSpacing="6">
-          <TextBlock Grid.Column="0" Text="入力 .win:" VerticalAlignment="Center" />
-          <TextBox x:Name="TxtInputWin" Grid.Column="1" TextChanged="OnSettingsTextChanged" />
-          <Button Grid.Column="2" Content="参照..." Width="70" Click="OnBrowseInputClicked" />
-        </Grid>
-
-        <Grid ColumnDefinitions="100,*,Auto" ColumnSpacing="6">
-          <TextBlock Grid.Column="0" Text="ランナー:" VerticalAlignment="Center" />
-          <TextBox x:Name="TxtRunnerPath" Grid.Column="1" TextChanged="OnSettingsTextChanged" />
-          <Button Grid.Column="2" Content="参照..." Width="70" Click="OnBrowseRunnerClicked" />
-        </Grid>
-
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <CheckBox x:Name="ChkUseBox64" Content="Box64経由で起動する"
-                    IsCheckedChanged="OnBox64OptionChanged" />
-          <TextBlock Text="box64コマンド:" VerticalAlignment="Center" />
-          <TextBox x:Name="TxtBox64Path" Width="220" TextChanged="OnBox64OptionChanged" />
-        </StackPanel>
-
-        <Grid ColumnDefinitions="100,*,Auto" ColumnSpacing="6">
-          <TextBlock Grid.Column="0" Text="本番保存先:" VerticalAlignment="Center" />
-          <TextBox x:Name="TxtProductionDir" Grid.Column="1" TextChanged="OnSettingsTextChanged" />
-          <Button Grid.Column="2" Content="参照..." Width="70" Click="OnBrowseProdDirClicked" />
-        </Grid>
-
-        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
-          <Button x:Name="BtnTestRun" Content="テスト起動" Width="140" Height="38"
-                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                  IsEnabled="False" Click="OnTestRunClicked" />
-          <Button x:Name="BtnProductionRun" Content="本番起動" Width="140" Height="38"
-                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                  Background="LightGoldenrodYellow"
-                  IsEnabled="False" Click="OnProductionRunClicked" />
-        </StackPanel>
-      </StackPanel>
-    </Expander>
+    <Border Grid.Row="2" Background="#F2F4F7"
+            BorderBrush="#E2E6EC" BorderThickness="0,1,0,0"
+            Padding="14,10">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+        <TextBlock x:Name="LblStatus" Grid.Column="0"
+                   FontSize="12" Foreground="#334155"
+                   VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" />
+        <Button x:Name="BtnTestRun" Grid.Column="1"
+                Content="テスト起動" MinWidth="96"
+                IsEnabled="False" Click="OnTestRunClicked" />
+        <Button x:Name="BtnProductionRun" Grid.Column="2"
+                Content="本番起動" MinWidth="96"
+                IsEnabled="False" Click="OnProductionRunClicked" />
+        <Button x:Name="BtnApply" Grid.Column="3"
+                Classes="primary"
+                Content="生成 (Corrupt)" MinWidth="136"
+                Click="OnCorruptClicked" />
+      </Grid>
+    </Border>
   </Grid>
 </Window>

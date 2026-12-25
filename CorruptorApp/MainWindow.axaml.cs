@@ -6,6 +6,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -20,6 +21,8 @@ namespace UndertaleCorruptor
         private readonly WinFileTreeController _debugTree;
         private string _outputPath = "";
         private bool _isGenerating;
+        private bool _syncingPower;
+        private float _basePower = 0.6f;
 
         public MainWindow(string[] args)
         {
@@ -32,8 +35,8 @@ namespace UndertaleCorruptor
             TxtRunnerPath.Text = _settings.RunnerPath;
             ChkUseBox64.IsChecked = _settings.UseBox64;
             TxtBox64Path.Text = _settings.Box64Path;
+            TxtBox64Path.IsEnabled = _settings.UseBox64;
             TxtProductionDir.Text = _settings.ProductionOutputBaseDir;
-            FileExpander.IsExpanded = string.IsNullOrWhiteSpace(_settings.LastInputWin);
 
             _corruptTree = new WinFileTreeController(CorruptTreeList);
             _debugTree = new WinFileTreeController(DebugTreeList);
@@ -45,14 +48,26 @@ namespace UndertaleCorruptor
             CorruptTreeList.SelectionChanged += (_, _) => UpdateItemPowerPanel();
             Closing += (_, _) => _settings.Save();
             UpdateItemPowerPanel();
+            UpdateSummary();
         }
 
-        private static (List<WinFileTreeNode> corrupt, List<WinFileTreeNode> debug) BuildTrees()
+        private (List<WinFileTreeNode> corrupt, List<WinFileTreeNode> debug) BuildTrees()
         {
-            static WinFileTreeNode AddOpt(WinFileTreeNode parent, string text, string tag)
+            void WatchCheck(WinFileTreeNode node)
+            {
+                node.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(WinFileTreeNode.IsChecked))
+                        UpdateSummary();
+                };
+            }
+
+            WinFileTreeNode AddOpt(WinFileTreeNode parent, string text, string tag)
             {
                 var opt = new CorruptOption { OriginalText = text, TagName = tag };
-                return parent.AddChild(text, opt, isChecked: true, isExpanded: true);
+                var node = parent.AddChild(text, opt, isChecked: true, isExpanded: true);
+                WatchCheck(node);
+                return node;
             }
 
             var corrupt = new List<WinFileTreeNode>();
@@ -106,7 +121,7 @@ namespace UndertaleCorruptor
                     parent = catNode;
                 }
                 var opt = new CorruptOption { OriginalText = entry.Label, TagName = $"Debug:{i}" };
-                parent.AddChild(entry.Label, opt, isChecked: false, isExpanded: false);
+                WatchCheck(parent.AddChild(entry.Label, opt, isChecked: false, isExpanded: false));
             }
 
             return (corrupt, debug);
@@ -132,46 +147,130 @@ namespace UndertaleCorruptor
             }
         }
 
+
+        private void UpdateSummary()
+        {
+            if (_isGenerating || LblStatus == null) return;
+
+            int corruptCount = 0;
+            _corruptTree.CollectChecked(opt =>
+            {
+                if (opt.TagName != "ProtectFrisk") corruptCount++;
+            });
+
+            int debugCount = 0;
+            _debugTree.CollectChecked(_ => debugCount++);
+
+            string summary = $"コラプト: {corruptCount}件  /  デバッグ: {debugCount}件";
+            LblStatus.Text = string.IsNullOrEmpty(_outputPath)
+                ? summary
+                : $"{summary}  —  前回出力: {Path.GetFileName(_outputPath)}";
+        }
+
+        private void OnBasePowerSliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
+        {
+            if (_syncingPower || TxtPower == null) return;
+            _syncingPower = true;
+            _basePower = Math.Clamp((float)e.NewValue, 0f, 1f);
+            TxtPower.Text = _basePower.ToString("F2", CultureInfo.InvariantCulture);
+            RefreshItemPowerWatermark();
+            _syncingPower = false;
+        }
+
+        private void OnBasePowerTextChanged(object? sender, TextChangedEventArgs e)
+        {
+            if (_syncingPower || SldBasePower == null) return;
+            if (float.TryParse(TxtPower.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out float p))
+            {
+                _syncingPower = true;
+                _basePower = Math.Clamp(p, 0f, 1f);
+                SldBasePower.Value = _basePower;
+                RefreshItemPowerWatermark();
+                _syncingPower = false;
+            }
+        }
+
+        private void RefreshItemPowerWatermark()
+        {
+            if (TxtItemPower == null || SldItemPower == null) return;
+            var node = _corruptTree?.SelectedNode;
+            if (node?.Option != null && node.Option.TagName != "ProtectFrisk" && node.Option.Power < 0)
+            {
+                TxtItemPower.Watermark = _basePower.ToString("F2", CultureInfo.InvariantCulture);
+                SldItemPower.Value = _basePower;
+            }
+        }
+
+        private void OnItemPowerSliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
+        {
+            if (_syncingPower) return;
+            var node = _corruptTree?.SelectedNode;
+            if (node?.Option == null || node.Option.TagName == "ProtectFrisk") return;
+
+            _syncingPower = true;
+            float p = Math.Clamp((float)Math.Round(e.NewValue, 2), 0f, 1f);
+            node.Option.Power = p;
+            TxtItemPower.Text = p.ToString("F2", CultureInfo.InvariantCulture);
+            LblItemPower.Text = $"個別 Power — {node.Option.OriginalText}";
+            BtnResetItemPower.IsEnabled = true;
+            node.UpdateDisplay();
+            _syncingPower = false;
+        }
+
+        private void OnItemPowerTextChanged(object? sender, TextChangedEventArgs e)
+        {
+            if (_syncingPower) return;
+            var node = _corruptTree?.SelectedNode;
+            if (node?.Option == null || node.Option.TagName == "ProtectFrisk") return;
+
+            if (float.TryParse(TxtItemPower.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out float p))
+            {
+                _syncingPower = true;
+                p = Math.Clamp(p, 0f, 1f);
+                node.Option.Power = p;
+                SldItemPower.Value = p;
+                LblItemPower.Text = $"個別 Power — {node.Option.OriginalText}";
+                BtnResetItemPower.IsEnabled = true;
+                node.UpdateDisplay();
+                _syncingPower = false;
+            }
+        }
+
         private void UpdateItemPowerPanel()
         {
+            if (LblItemPower == null || SldItemPower == null || TxtItemPower == null || BtnResetItemPower == null) return;
+
+            _syncingPower = true;
             var node = _corruptTree.SelectedNode;
             if (node?.Option != null && node.Option.TagName != "ProtectFrisk")
             {
-                LblItemPower.Text = $"選択中: {node.Option.OriginalText}";
+                bool isDefault = node.Option.Power < 0;
+                LblItemPower.Text = isDefault
+                    ? $"個別 Power — {node.Option.OriginalText}（既定値を使用中）"
+                    : $"個別 Power — {node.Option.OriginalText}";
+                SldItemPower.IsEnabled = true;
                 TxtItemPower.IsEnabled = true;
-                BtnSetItemPower.IsEnabled = true;
-                BtnResetItemPower.IsEnabled = true;
-                TxtItemPower.Text = node.Option.Power < 0
-                    ? ""
-                    : node.Option.Power.ToString("F2", CultureInfo.InvariantCulture);
+                BtnResetItemPower.IsEnabled = !isDefault;
+                SldItemPower.Value = isDefault ? _basePower : node.Option.Power;
+                TxtItemPower.Text = isDefault ? "" : node.Option.Power.ToString("F2", CultureInfo.InvariantCulture);
+                TxtItemPower.Watermark = _basePower.ToString("F2", CultureInfo.InvariantCulture);
             }
             else
             {
-                LblItemPower.Text = "項目を選択してください (個別設定可能)";
+                LblItemPower.Text = "個別 Power — 項目を選択";
+                SldItemPower.IsEnabled = false;
                 TxtItemPower.IsEnabled = false;
-                BtnSetItemPower.IsEnabled = false;
                 BtnResetItemPower.IsEnabled = false;
+                SldItemPower.Value = _basePower;
                 TxtItemPower.Text = "";
+                TxtItemPower.Watermark = "既定";
             }
+            _syncingPower = false;
         }
 
         private void OnRandomSeedClicked(object? sender, RoutedEventArgs e)
         {
             TxtSeed.Text = Random.Shared.Next(1, 99999999).ToString(CultureInfo.InvariantCulture);
-        }
-
-        private void OnSetItemPowerClicked(object? sender, RoutedEventArgs e)
-        {
-            var node = _corruptTree.SelectedNode;
-            if (node?.Option == null) return;
-
-            if (float.TryParse(TxtItemPower.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out float p))
-            {
-                p = Math.Clamp(p, 0f, 1f);
-                node.Option.Power = p;
-                TxtItemPower.Text = p.ToString("F2", CultureInfo.InvariantCulture);
-                node.UpdateDisplay();
-            }
         }
 
         private void OnResetItemPowerClicked(object? sender, RoutedEventArgs e)
@@ -180,8 +279,8 @@ namespace UndertaleCorruptor
             if (node?.Option == null) return;
 
             node.Option.Power = -1f;
-            TxtItemPower.Text = "";
             node.UpdateDisplay();
+            UpdateItemPowerPanel();
         }
 
         private void OnSettingsTextChanged(object? sender, TextChangedEventArgs e)
@@ -193,8 +292,10 @@ namespace UndertaleCorruptor
 
         private void OnBox64OptionChanged(object? sender, RoutedEventArgs e)
         {
-            _settings.UseBox64 = ChkUseBox64.IsChecked ?? false;
+            bool useBox64 = ChkUseBox64.IsChecked ?? false;
+            _settings.UseBox64 = useBox64;
             _settings.Box64Path = TxtBox64Path.Text ?? "box64";
+            TxtBox64Path.IsEnabled = useBox64;
         }
 
         private async void OnBrowseInputClicked(object? sender, RoutedEventArgs e)
@@ -275,9 +376,7 @@ namespace UndertaleCorruptor
             _settings.LastInputWin = inputPath;
 
             int.TryParse(TxtSeed.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seedValue);
-            if (!float.TryParse(TxtPower.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out float powerValue))
-                powerValue = 0.6f;
-            powerValue = Math.Clamp(powerValue, 0f, 1f);
+            float powerValue = _basePower;
 
             var finalTargetPowers = new Dictionary<string, float>();
             _corruptTree.CollectChecked(opt =>
@@ -320,7 +419,7 @@ namespace UndertaleCorruptor
             BtnApply.IsEnabled = false;
             BtnTestRun.IsEnabled = false;
             BtnProductionRun.IsEnabled = false;
-            LblStatus.Text = "生成中...（画面はそのまま操作できます）";
+            LblStatus.Text = $"生成中 (Seed {seedValue}, コラプト {finalTargetPowers.Count}件 / デバッグ {debugTargets.Count}箇所)...";
 
             try
             {
@@ -330,19 +429,17 @@ namespace UndertaleCorruptor
                 _outputPath = cacheOutput;
                 BtnTestRun.IsEnabled = true;
                 BtnProductionRun.IsEnabled = true;
-                LblStatus.Text = "生成完了";
+                _isGenerating = false;
+                UpdateSummary();
 
-                await ShowMessageAsync("完了",
-                    "* CUSTOM CORRUPTION APPLIED SUCCESSFULLY *\n\n" +
-                    $"[一時保存先]\n{_outputPath}\n\n" +
-                    $"[原本バックアップ]\n{backupPath}\n\n" +
-                    "「テスト起動」または「本番起動」で実行できます。\n\n" +
-                    $"[履歴ログの保存先]\n{logSavedPath}");
+                await ShowMessageAsync("生成完了",
+                    $"[出力]\n{_outputPath}\n\n[原本バックアップ]\n{backupPath}\n\n[履歴ログ]\n{logSavedPath}");
             }
             catch (Exception ex)
             {
-                LblStatus.Text = "エラー";
-                await ShowMessageAsync("エラー", "エラーが発生しました:\n" + ex.Message);
+                _isGenerating = false;
+                LblStatus.Text = "エラー: " + ex.Message;
+                await ShowMessageAsync("エラー", ex.Message);
             }
             finally
             {

@@ -1,9 +1,116 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- フラットツリー行の標準選択・ホバー背景を消す -->
+  <!-- 全体：FluentThemeの膨らみを引き締める -->
+  <Style Selector="Button">
+    <Setter Property="Padding" Value="12,5" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="#C93B3B" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#B13030" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#962626" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.primaryBlue">
+    <Setter Property="Background" Value="#1E6FD9" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="Button.primaryBlue:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#185BB5" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.primaryBlue:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#144D99" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+
+  <Style Selector="TextBox">
+    <Setter Property="Height" Value="28" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="7,4" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TabControl">
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="TabItem">
+    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="MinHeight" Value="32" />
+  </Style>
+  <Style Selector="TabItem:selected /template/ Border#PART_SelectedPipe">
+    <Setter Property="Height" Value="2" />
+    <Setter Property="Background" Value="#1E6FD9" />
+  </Style>
+
+  <!-- ツリー専用13x13クラシックCheckBox（クリップ・巨大化を解消、三状態表示付き） -->
+  <Style Selector="CheckBox.classicCheck">
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Width" Value="13" />
+    <Setter Property="Height" Value="13" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0,0,5,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="CheckBoxRect"
+                Width="13" Height="13"
+                Background="White"
+                BorderBrush="#666666"
+                BorderThickness="1"
+                CornerRadius="0">
+          <Panel>
+            <Path Name="CheckMark"
+                  Data="M 1.5,5.5 L 4.5,8.5 L 9.5,2.5"
+                  Stroke="Black"
+                  StrokeThickness="1.6"
+                  IsVisible="False"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center" />
+            <Border Name="IndeterminateMark"
+                    Width="7" Height="7"
+                    Background="#1E6FD9"
+                    IsVisible="False"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="CheckBox.classicCheck:checked /template/ Path#CheckMark">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="CheckBox.classicCheck:indeterminate /template/ Border#IndeterminateMark">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="CheckBox.classicCheck:pointerover /template/ Border#CheckBoxRect">
+    <Setter Property="BorderBrush" Value="#1E6FD9" />
+  </Style>
+
+  <!-- フラットツリー行 -->
+  <Style Selector="ListBox.classicTree">
+    <Setter Property="Background" Value="#FFFFFF" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="6,4" />
+  </Style>
   <Style Selector="ListBox.classicTree ListBoxItem">
     <Setter Property="Padding" Value="0" />
-    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="MinHeight" Value="21" />
     <Setter Property="Background" Value="Transparent" />
   </Style>
   <Style Selector="ListBox.classicTree ListBoxItem:selected /template/ ContentPresenter">
@@ -13,15 +120,13 @@
     <Setter Property="Background" Value="Transparent" />
   </Style>
 
-  <!-- テキスト枠の通常時（透過枠1pxで選択時のガタつき防止） -->
+  <!-- 選択枠（フォーカスあり＝青塗り白文字 / なし＝青1px枠線） -->
   <Style Selector="ListBox.classicTree Border.nodeLabel">
-    <Setter Property="Padding" Value="2,0" />
+    <Setter Property="Padding" Value="3,0" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Background" Value="Transparent" />
   </Style>
-
-  <!-- フォーカスありの選択行：青塗り＋白文字 -->
   <Style Selector="ListBox.classicTree:focus-within ListBoxItem:selected Border.nodeLabel">
     <Setter Property="Background" Value="#0078D7" />
     <Setter Property="BorderBrush" Value="#0078D7" />
@@ -29,8 +134,6 @@
   <Style Selector="ListBox.classicTree:focus-within ListBoxItem:selected TextBlock.nodeText">
     <Setter Property="Foreground" Value="White" />
   </Style>
-
-  <!-- フォーカスなしの選択行：青の1px枠線のみ -->
   <Style Selector="ListBox.classicTree:not(:focus-within) ListBoxItem:selected Border.nodeLabel">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="#0078D7" />
