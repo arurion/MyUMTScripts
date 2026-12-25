@@ -1,15 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net10.0-windows</TargetFrameworks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <!-- Linux等からnet10.0-windowsをビルドできるようにする -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
+    <UseWPF>true</UseWPF>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Eto.Forms" Version="2.9.0" />
-    <PackageReference Include="Eto.Platform.Gtk" Version="2.9.0" />
+    <PackageReference Include="Eto.Platform.Gtk" Version="2.9.0" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <PackageReference Include="Eto.Platform.Wpf" Version="2.9.0" Condition="'$(TargetFramework)' == 'net10.0-windows'" />
     <!-- UndertaleModToolをMyUMTScriptsと同じ階層にcloneする想定 -->
     <ProjectReference Include="../../UndertaleModTool/UndertaleModLib/UndertaleModLib.csproj" />
   </ItemGroup>

@@ -13,6 +13,9 @@ PC故障後、Android端末のTermux + PRoot Ubuntu ARM64で開発していま�
 - 本番用フォルダを作成しての起動
 - Box64経由起動の切り替え
 - GUIなしでSeed/Power/項目を指定して生成するCLIモード
+- 「デバッグ機能」タブで、global.debugを立てずに選択したデバッグ機能だけを強制有効化（93項目、独立版はDebugToggleApp）
+- 生成前に原本バックアップを `~/.cache/UndertaleCorruptor/original/` に保持し、入力＝出力なら中止
+- 生成は非同期で、生成中も画面が固まらない
 - 入力ファイル、ランナー、保存先などの設定永続化
 
 ## ビルド
@@ -22,7 +25,8 @@ PC故障後、Android端末のTermux + PRoot Ubuntu ARM64で開発していま�
 ```bash
 git clone --recurse-submodules https://github.com/UnderminersTeam/UndertaleModTool.git
 cd MyUMTScripts/CorruptorApp
-dotnet build -m:1 /p:BuildInParallel=false /nr:false
+dotnet build -c Release            # Linux (Gtk)
+dotnet build -c Release -f net10.0-windows   # Windows (WPF)
 ```
 
 想定する配置は次の通りです。
@@ -51,11 +55,28 @@ Termux等でGUI操作を挟まずに生成できます。既定は全項目有�
 dotnet CorruptorApp.dll --input data_original.win --output data.win --seed 0 --power 0.6
 dotnet CorruptorApp.dll --list-options
 dotnet CorruptorApp.dll --input data_original.win --output data.win --only ShuffleSprites,ProtectFrisk --power-for ShuffleSprites=0.8
+dotnet CorruptorApp.dll --list-debug
+dotnet CorruptorApp.dll --input data_original.win --output data.win --debug 0,5,12
+dotnet CorruptorApp.dll --input data_original.win --output data.win --debug-all
 ```
 
 - `--only` / `--disable` / `--power-for 項目=0〜1` で項目と個別Powerを指定できます
 - 入力と出力が同じパスなら中止します。既存の出力は `--force` なしでは上書きしません
 - 生成後は出力を再読み込みして検証し（`--no-verify` で省略可）、`<出力>.settings.txt` にSeed/Power/有効項目を残します（`--no-settings` で省略可）
+
+## 実行履歴・生成物の場所
+
+- Seed履歴: 実行ファイルと同じフォルダの `seedHistory.log`
+- 設定: `~/.config/UndertaleCorruptor/settings.json`
+- 生成キャッシュ: `~/.cache/UndertaleCorruptor/corrupt_seed{seed}.win`
+- 原本バックアップ: `~/.cache/UndertaleCorruptor/original/`（来歴は隣の `.txt`）
+- CLIの条件記録: `<出力>.settings.txt`
+
+## 検証状況
+
+- Windows実機: GUI起動、Seed 0 / Power 0.6生成、原本バックアップと上書き防止を確認
+- Linux (x86_64): ビルド、CLI生成（Windows版と生成物ハッシュ一致）、Gtk GUI起動を確認
+- デバッグ全93項目有効化でもGML逆コンパイル6272件エラー0を確認
 
 ## 未検証
 

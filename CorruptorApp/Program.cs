@@ -6,6 +6,8 @@ using System.Globalization;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Security.Cryptography;
+using System.Threading.Tasks;
 using Eto;
 using Eto.Forms;
 using Eto.Drawing;
@@ -79,7 +81,7 @@ namespace UndertaleCorruptor
 
         public void UpdateDisplay()
         {
-            if (Option != null && Option.TagName != "ProtectFrisk")
+            if (Option != null && Option.TagName != "ProtectFrisk" && !Option.TagName.StartsWith("Debug:"))
             {
                 if (Option.Power < 0)
                     DisplayTitle = Option.OriginalText + " [Default]";
@@ -114,22 +116,26 @@ namespace UndertaleCorruptor
         private TextBox txtSeed = null!;
         private TextBox txtPower = null!;
         private TreeGridItemCollection rootNodes = new();
+        private TreeGridItemCollection debugRootNodes = new();
 
         private Label lblItemPower = null!;
         private TextBox txtItemPower = null!;
         private Button btnSetItemPower = null!;
         private Button btnResetItemPower = null!;
 
+        private Button btnApply = null!;
         private Button btnTestRun = null!;
         private Button btnProductionRun = null!;
+        private Label lblStatus = null!;
+        private bool isGenerating = false;
 
         public MainForm(string[] args)
         {
             if (args.Length >= 1) settings.LastInputWin = args[0];
 
             Title = "Custom Corruptor (Advanced Options)";
-            ClientSize = new Size(550, 700);
-            MinimumSize = new Size(480, 650);
+            ClientSize = new Size(620, 840);
+            MinimumSize = new Size(560, 720);
 
             InitializeUI();
 
@@ -240,7 +246,7 @@ namespace UndertaleCorruptor
             };
 
             BuildTree();
-            var treeRows = new StackLayout { Orientation = Orientation.Vertical, Spacing = 0, Padding = new Padding(6) };
+
             var nodeCheckBoxes = new Dictionary<CorruptNodeItem, CheckBox>();
             var nodeLabels = new Dictionary<CorruptNodeItem, Label>();
             var nodeRows = new Dictionary<CorruptNodeItem, Control>();
@@ -270,7 +276,7 @@ namespace UndertaleCorruptor
                 }
             }
 
-            void AddTreeRows(TreeGridItemCollection nodes, int depth, CorruptNodeItem? parent, bool[] ancestorHasNext)
+            void AddTreeRows(TreeGridItemCollection nodes, int depth, CorruptNodeItem? parent, bool[] ancestorHasNext, StackLayout treeRows)
             {
                 var nodeList = nodes.OfType<CorruptNodeItem>().ToList();
                 for (int i = 0; i < nodeList.Count; i++)
@@ -342,7 +348,7 @@ namespace UndertaleCorruptor
                     treeRows.Items.Add(row);
 
                     var childAncestors = ancestorHasNext.Concat(new[] { !isLast }).ToArray();
-                    AddTreeRows(node.Children, depth + 1, node, childAncestors);
+                    AddTreeRows(node.Children, depth + 1, node, childAncestors, treeRows);
                 }
             }
 
@@ -351,7 +357,7 @@ namespace UndertaleCorruptor
                 foreach (var pair in nodeLabels)
                     pair.Value.BackgroundColor = pair.Key == node ? Colors.LightBlue : Colors.Transparent;
 
-                if (node.Option != null && node.Option.TagName != "ProtectFrisk")
+                if (node.Option != null && node.Option.TagName != "ProtectFrisk" && !node.Option.TagName.StartsWith("Debug:"))
                 {
                     lblItemPower.Text = $"選択中: {node.Option.OriginalText}";
                     txtItemPower.Enabled = true;
@@ -369,14 +375,21 @@ namespace UndertaleCorruptor
                 }
             }
 
-            AddTreeRows(rootNodes, 0, null, Array.Empty<bool>());
-            RefreshTreeRows();
-            var treeView = new Scrollable
+            Scrollable MakeTreeView(TreeGridItemCollection roots)
             {
-                Content = treeRows,
-                Border = BorderType.Line,
-                BackgroundColor = Colors.White
-            };
+                var rows = new StackLayout { Orientation = Orientation.Vertical, Spacing = 0, Padding = new Padding(6) };
+                AddTreeRows(roots, 0, null, Array.Empty<bool>(), rows);
+                return new Scrollable
+                {
+                    Content = rows,
+                    Border = BorderType.Line,
+                    BackgroundColor = Colors.White,
+                    MinimumSize = new Size(0, 300)
+                };
+            }
+            var treeView = MakeTreeView(rootNodes);
+            var debugTreeView = MakeTreeView(debugRootNodes);
+            RefreshTreeRows();
 
             lblItemPower = new Label { Text = "項目を選択してください (個別設定可能)" };
             txtItemPower = new TextBox { Width = 50, Enabled = false };
@@ -417,7 +430,7 @@ namespace UndertaleCorruptor
                 Items = { txtItemPower, btnSetItemPower, btnResetItemPower }
             };
 
-            var btnApply = new Button
+            btnApply = new Button
             {
                 Text = "Corrupt !!",
                 Size = new Size(180, 40),
@@ -458,13 +471,33 @@ namespace UndertaleCorruptor
                 Expanded = string.IsNullOrWhiteSpace(settings.LastInputWin)
             };
 
+            lblStatus = new Label { Text = "" };
+
+            // コラプト項目とデバッグ機能は別メニュー（タブ）に分ける
+            var corruptPageLayout = new DynamicLayout { Padding = new Padding(6), Spacing = new Size(6, 6) };
+            corruptPageLayout.Add(treeView, yscale: true);
+            corruptPageLayout.Add(lblItemPower);
+            corruptPageLayout.Add(itemPowerBar);
+
+            var debugPageLayout = new DynamicLayout { Padding = new Padding(6), Spacing = new Size(6, 6) };
+            debugPageLayout.Add(new Label { Text = "global.debugは立てず、選択した機能だけを強制有効化します（既定オフ）" });
+            debugPageLayout.Add(debugTreeView, yscale: true);
+
+            var tabs = new TabControl
+            {
+                Pages =
+                {
+                    new TabPage { Text = "コラプト", Content = corruptPageLayout },
+                    new TabPage { Text = "デバッグ機能", Content = debugPageLayout }
+                }
+            };
+
             var layout = new DynamicLayout { Padding = new Padding(15), Spacing = new Size(8, 8) };
             layout.Add(lblInfo);
             layout.Add(topBar);
-            layout.Add(treeView, yscale: true);
-            layout.Add(lblItemPower);
-            layout.Add(itemPowerBar);
+            layout.Add(tabs, yscale: true);
             layout.Add(actionBar, xscale: true);
+            layout.Add(lblStatus);
             layout.Add(fileExpander);
 
             Content = layout;
@@ -507,10 +540,36 @@ namespace UndertaleCorruptor
             AddOption(roomNode.Children, "マップ配置物の見た目(スプライト)を無作為化", "CorruptObjSprite");
             AddOption(roomNode.Children, "マップ配置物のサイズ(スケール)を崩壊", "CorruptObjScale");
             AddOption(roomNode.Children, "ルームの背景設定を書き換え", "CorruptRoomBG");
+
+            // デバッグ機能の強制有効化（global.debugは立てない。既定オフ・折りたたみ）
+            var debugRoot = new CorruptNodeItem("【デバッグ機能強制有効化】", null, false);
+            debugRootNodes.Add(debugRoot);
+            var debugCategories = new Dictionary<string, CorruptNodeItem>();
+            for (int i = 0; i < DebugCatalog.Entries.Length; i++)
+            {
+                var entry = DebugCatalog.Entries[i];
+                CorruptNodeItem parent = debugRoot;
+                string pathKey = "";
+                foreach (string category in entry.CategoryPath)
+                {
+                    pathKey += "/" + category;
+                    if (!debugCategories.TryGetValue(pathKey, out var categoryNode))
+                    {
+                        categoryNode = new CorruptNodeItem(category, null, false) { Expanded = false };
+                        parent.Children.Add(categoryNode);
+                        debugCategories[pathKey] = categoryNode;
+                    }
+                    parent = categoryNode;
+                }
+                var opt = new CorruptOption { OriginalText = entry.Label, TagName = $"Debug:{i}" };
+                parent.Children.Add(new CorruptNodeItem(entry.Label, opt, isChecked: false));
+            }
         }
 
-        private void OnCorruptClicked(object? sender, EventArgs e)
+        private async void OnCorruptClicked(object? sender, EventArgs e)
         {
+            if (isGenerating) return;
+
             string inputPath = txtInputWin.Text;
 
             if (string.IsNullOrWhiteSpace(inputPath) || !File.Exists(inputPath))
@@ -526,13 +585,19 @@ namespace UndertaleCorruptor
             if (powerValue > 1) powerValue = 1;
 
             var finalTargetPowers = new Dictionary<string, float>();
+            var debugTargets = new List<string>();
             void Collect(TreeGridItemCollection nodes)
             {
                 foreach (CorruptNodeItem node in nodes.OfType<CorruptNodeItem>())
                 {
                     if (node.IsChecked && node.Option != null)
                     {
-                        if (node.Option.TagName == "ProtectFrisk")
+                        if (node.Option.TagName.StartsWith("Debug:"))
+                        {
+                            int index = int.Parse(node.Option.TagName.Substring("Debug:".Length));
+                            debugTargets.AddRange(DebugCatalog.Entries[index].Targets);
+                        }
+                        else if (node.Option.TagName == "ProtectFrisk")
                             finalTargetPowers[node.Option.TagName] = 1.0f;
                         else
                             finalTargetPowers[node.Option.TagName] = node.Option.Power < 0 ? powerValue : node.Option.Power;
@@ -541,6 +606,7 @@ namespace UndertaleCorruptor
                 }
             }
             Collect(rootNodes);
+            Collect(debugRootNodes);
 
             string cacheDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", "UndertaleCorruptor");
             Directory.CreateDirectory(cacheDir);
@@ -560,21 +626,41 @@ namespace UndertaleCorruptor
             }
             catch { }
 
+            // 生成は数十秒かかるためUIスレッドで回さない（画面フリーズ防止）
+            isGenerating = true;
+            btnApply.Enabled = false;
+            btnTestRun.Enabled = false;
+            btnProductionRun.Enabled = false;
+            lblStatus.Text = "生成中...（画面はそのまま操作できます）";
             try
             {
-                CorruptorEngine.Generate(inputPath, cacheOutput, seedValue, finalTargetPowers);
+                // 原本を上書きしないための停止条件（エンジン側でも同じ確認をする）
+                if (string.Equals(Path.GetFullPath(inputPath), Path.GetFullPath(cacheOutput), StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("入力ファイルと出力先が同じです。原本を上書きしないため中止します。");
+
+                // 原本バックアップの保持と上書き防止はエンジン側で行う
+                string backupPath = await Task.Run(() =>
+                    CorruptorEngine.Generate(inputPath, cacheOutput, seedValue, finalTargetPowers, debugTargets));
 
                 outputPath = cacheOutput;
                 btnTestRun.Enabled = true;
                 btnProductionRun.Enabled = true;
+                lblStatus.Text = "生成完了";
 
                 string finalMsg = "* CUSTOM CORRUPTION APPLIED SUCCESSFULLY *\n\n[一時保存先]\n" + outputPath +
+                                   "\n\n[原本バックアップ]\n" + backupPath +
                                    "\n\n「テスト起動」または「本番起動」で実行できます。\n\n[履歴ログの保存先]\n" + logSavedPath;
                 MessageBox.Show(this, finalMsg, "完了", MessageBoxType.Information);
             }
             catch (Exception ex)
             {
+                lblStatus.Text = "エラー";
                 MessageBox.Show(this, "エラーが発生しました:\n" + ex.Message, "エラー", MessageBoxType.Error);
+            }
+            finally
+            {
+                isGenerating = false;
+                btnApply.Enabled = true;
             }
         }
 
@@ -713,9 +799,53 @@ namespace UndertaleCorruptor
         for (int i = 0; i < toRemove; i++) list.RemoveAt(rnd.Next(list.Count));
     }
 
-        public static void Generate(string inputPath, string outputPath, int seedValue,
-            IReadOnlyDictionary<string, float> finalTargetPowers)
+        // 入力 .win の原本コピーを cacheDir/original/ に保持する。
+        // 既存バックアップと内容（SHA-256）が同じならそれを再利用し、
+        // 異なる場合は上書きせず日時付きの別名で保存する。
+        public static string EnsureOriginalBackup(string inputPath)
         {
+            string cacheDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", "UndertaleCorruptor");
+            string backupDir = Path.Combine(cacheDir, "original");
+            Directory.CreateDirectory(backupDir);
+
+            string inputFull = Path.GetFullPath(inputPath);
+            string inputHash;
+            using (var fs = File.OpenRead(inputFull))
+                inputHash = Convert.ToHexString(SHA256.HashData(fs));
+
+            // 既存バックアップの中に同じ内容のものがあれば再利用する
+            foreach (string existing in Directory.GetFiles(backupDir, "*.win"))
+            {
+                if (string.Equals(Path.GetFullPath(existing), inputFull, StringComparison.OrdinalIgnoreCase))
+                    return existing;
+                using var fs = File.OpenRead(existing);
+                if (Convert.ToHexString(SHA256.HashData(fs)) == inputHash)
+                    return existing;
+            }
+
+            string baseName = Path.GetFileNameWithoutExtension(inputFull);
+            string backupPath = Path.Combine(backupDir, baseName + "_original.win");
+            if (File.Exists(backupPath))
+                backupPath = Path.Combine(backupDir, $"{baseName}_original_{DateTime.Now:yyyyMMdd_HHmmss}.win");
+
+            File.Copy(inputFull, backupPath, overwrite: false);
+            File.WriteAllText(backupPath + ".txt",
+                $"source={inputFull}\nsha256={inputHash}\nbacked_up_at={DateTime.Now:yyyy-MM-ddTHH:mm:sszzz}\n");
+            return backupPath;
+        }
+
+        // 戻り値は保持した原本バックアップのパス
+        public static string Generate(string inputPath, string outputPath, int seedValue,
+            IReadOnlyDictionary<string, float> finalTargetPowers,
+            IReadOnlyCollection<string>? debugTargets = null)
+        {
+        // 原本を上書きしない。GUI・CLIのどちらから呼ばれてもここで止める。
+        if (string.Equals(Path.GetFullPath(inputPath), Path.GetFullPath(outputPath), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("入力ファイルと出力先が同じです。原本を上書きしないため中止します。");
+
+        // 生成前に原本のバックアップを保持する（同じ内容なら再コピーしない）
+        string backupPath = EnsureOriginalBackup(inputPath);
+
         void ApplyOpt(string tag, out bool optFlag, out float powVal)
         {
             if (finalTargetPowers.ContainsKey(tag)) { optFlag = true; powVal = finalTargetPowers[tag]; }
@@ -1027,8 +1157,39 @@ namespace UndertaleCorruptor
             }
             catch { }
 
+            // デバッグ機能の強制有効化: global.debugは立てず、選択コード内の
+            // if (global.debug == 1) だけを if (true) に書き換える
+            if (debugTargets != null && debugTargets.Count > 0)
+            {
+                var debugImport = new CodeImportGroup(Data) { ThrowOnNoOpFindReplace = false };
+                int queued = 0;
+                foreach (string target in debugTargets.Distinct())
+                {
+                    if (target.StartsWith("PREFIX:"))
+                    {
+                        string prefix = target.Substring("PREFIX:".Length);
+                        foreach (var code in Data.Code.Where(c => c.Name != null && c.Name.Content.StartsWith(prefix)))
+                        {
+                            debugImport.QueueFindReplace(code, "if (global.debug == 1)", "if (true)");
+                            queued++;
+                        }
+                    }
+                    else
+                    {
+                        var code = Data.Code.ByName(target);
+                        if (code != null)
+                        {
+                            debugImport.QueueFindReplace(code, "if (global.debug == 1)", "if (true)");
+                            queued++;
+                        }
+                    }
+                }
+                if (queued > 0) debugImport.Import();
+            }
+
             using var outFs = File.Create(outputPath);
             UndertaleIO.Write(outFs, Data);
+            return backupPath;
         }
     }
 
@@ -1052,7 +1213,9 @@ namespace UndertaleCorruptor
             Console.WriteLine("  CorruptorApp --input data_original.win --output data.win [--seed 0] [--power 0.6]");
             Console.WriteLine("               [--only ShuffleSprites,ShuffleBGM] [--disable ShuffleDialogs]");
             Console.WriteLine("               [--power-for ShuffleSprites=0.8] [--force] [--no-verify] [--no-settings]");
+            Console.WriteLine("               [--debug 0,5,12] [--debug-all]  デバッグ機能の強制有効化（番号は--list-debug）");
             Console.WriteLine("  CorruptorApp --list-options");
+            Console.WriteLine("  CorruptorApp --list-debug");
             Console.WriteLine();
             Console.WriteLine("既定では全項目有効、Seed 0、Power 0.6（GUIの初期値と同じ）。");
             Console.WriteLine("入力と出力が同じパスなら中止します。既存の出力は --force なしでは上書きしません。");
@@ -1068,6 +1231,7 @@ namespace UndertaleCorruptor
             HashSet<string>? only = null;
             var disabled = new HashSet<string>();
             var powerFor = new Dictionary<string, float>();
+            var debugTargets = new List<string>();
 
             string? NextValue(ref int i, string option)
             {
@@ -1092,6 +1256,23 @@ namespace UndertaleCorruptor
                     case "--list-options":
                         foreach (string tag in CorruptorEngine.AllTags) Console.WriteLine(tag);
                         return 0;
+                    case "--list-debug":
+                        for (int d = 0; d < DebugCatalog.Entries.Length; d++)
+                            Console.WriteLine($"{d}: [{string.Join(" / ", DebugCatalog.Entries[d].CategoryPath)}] {DebugCatalog.Entries[d].Label}");
+                        return 0;
+                    case "--debug-all":
+                        foreach (var entry in DebugCatalog.Entries) debugTargets.AddRange(entry.Targets);
+                        break;
+                    case "--debug":
+                        value = NextValue(ref i, arg); if (value == null) return 2;
+                        foreach (string raw in SplitTags(value))
+                        {
+                            if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index)
+                                || index < 0 || index >= DebugCatalog.Entries.Length)
+                            { Console.Error.WriteLine($"エラー: デバッグ項目番号が不正です: {raw}（--list-debug参照）"); return 2; }
+                            debugTargets.AddRange(DebugCatalog.Entries[index].Targets);
+                        }
+                        break;
                     case "--input":
                         value = NextValue(ref i, arg); if (value == null) return 2;
                         input = value; break;
@@ -1192,7 +1373,8 @@ namespace UndertaleCorruptor
                 if (!string.IsNullOrEmpty(outDir)) Directory.CreateDirectory(outDir);
 
                 Console.WriteLine($"生成中: Seed {seed}, Power {basePower.ToString("F2", CultureInfo.InvariantCulture)}, 項目 {powers.Count}件");
-                CorruptorEngine.Generate(inputFull, outputFull, seed, powers);
+                string backupPath = CorruptorEngine.Generate(inputFull, outputFull, seed, powers, debugTargets);
+                Console.WriteLine($"原本バックアップ: {backupPath}");
                 Console.WriteLine($"出力: {output} ({new FileInfo(outputFull).Length:N0} bytes)");
 
                 if (verify)
@@ -1213,6 +1395,7 @@ namespace UndertaleCorruptor
                         $"seed={seed}",
                         $"base_power={basePower.ToString("F2", CultureInfo.InvariantCulture)}",
                         "enabled=" + string.Join(",", powers.Keys),
+                        "debug_targets=" + string.Join(",", debugTargets.Distinct()),
                     };
                     foreach (var kvp in powers)
                         if (kvp.Key != "ProtectFrisk")
@@ -1236,7 +1419,11 @@ namespace UndertaleCorruptor
         private static int Main(string[] args)
         {
             if (Cli.IsCliInvocation(args)) return Cli.Run(args);
+#if WINDOWS
+            new Application(Platforms.Wpf).Run(new MainForm(args));
+#else
             new Application(Platforms.Gtk).Run(new MainForm(args));
+#endif
             return 0;
         }
     }
