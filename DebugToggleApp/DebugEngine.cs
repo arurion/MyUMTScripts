@@ -1,20 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
-using System.Threading.Tasks;
-using Eto;
-using Eto.Forms;
-using Eto.Drawing;
 using UndertaleModLib;
 using UndertaleModLib.Compiler;
 
-// DebugToggleApp: UNDERTALEのデバッグ機能を選択して強制有効化する独立ツール。
-// global.debugは立てず、選択コード内の if (global.debug == 1) を if (true) に書き換える。
-// 項目一覧はCorruptorAppのDebugCatalog.csを共有している。
 namespace UndertaleCorruptor
 {
     internal static class DebugEngine
@@ -99,196 +91,6 @@ namespace UndertaleCorruptor
         }
     }
 
-    public class MainForm : Form
-    {
-        private TextBox txtInputWin = null!;
-        private TextBox txtRunnerPath = null!;
-        private Button btnApply = null!;
-        private Button btnLaunch = null!;
-        private Label lblStatus = null!;
-        private string outputPath = "";
-        private bool isGenerating = false;
-        private readonly List<(CheckBox check, DebugEntry entry)> entryChecks = new();
-
-        public MainForm(string[] args)
-        {
-            Title = "Debug Functions Toggle";
-            ClientSize = new Size(640, 720);
-            MinimumSize = new Size(520, 600);
-
-            var lblInfo = new Label
-            {
-                Text = "global.debugは立てず、チェックした機能だけを強制有効化します。",
-                Font = Fonts.Sans(SystemFonts.Default().Size, FontStyle.Bold)
-            };
-
-            txtInputWin = new TextBox { Text = args.Length >= 1 ? args[0] : "", Width = 340 };
-            var btnBrowseInput = new Button { Text = "参照...", Width = 70 };
-            btnBrowseInput.Click += (s, e) =>
-            {
-                var dlg = new OpenFileDialog { Title = "対象の .win ファイルを選択" };
-                dlg.Filters.Add(new FileFilter("GameMaker Data File (*.win)", ".win"));
-                dlg.Filters.Add(new FileFilter("すべてのファイル", ".*"));
-                if (dlg.ShowDialog(this) == DialogResult.Ok) txtInputWin.Text = dlg.FileName;
-            };
-            var rowInput = new StackLayout
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 6,
-                Items = { new Label { Text = "入力 .win:", Width = 90, VerticalAlignment = VerticalAlignment.Center }, txtInputWin, btnBrowseInput }
-            };
-
-            txtRunnerPath = new TextBox { Width = 340 };
-            var btnBrowseRunner = new Button { Text = "参照...", Width = 70 };
-            btnBrowseRunner.Click += (s, e) =>
-            {
-                var dlg = new OpenFileDialog { Title = "UNDERTALE Runner (実行ファイル) を選択" };
-                dlg.Filters.Add(new FileFilter("すべてのファイル", ".*"));
-                if (dlg.ShowDialog(this) == DialogResult.Ok) txtRunnerPath.Text = dlg.FileName;
-            };
-            var rowRunner = new StackLayout
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 6,
-                Items = { new Label { Text = "ランナー:", Width = 90, VerticalAlignment = VerticalAlignment.Center }, txtRunnerPath, btnBrowseRunner }
-            };
-
-            // カテゴリ見出し + チェックボックス一覧
-            var rows = new StackLayout { Orientation = Orientation.Vertical, Spacing = 2, Padding = new Padding(6) };
-            string lastPath = "";
-            var categoryChecks = new List<(CheckBox check, List<CheckBox> children)>();
-            List<CheckBox>? currentChildren = null;
-            foreach (var entry in DebugCatalog.Entries)
-            {
-                string path = string.Join(" / ", entry.CategoryPath);
-                if (path != lastPath)
-                {
-                    lastPath = path;
-                    currentChildren = new List<CheckBox>();
-                    var children = currentChildren;
-                    var catCheck = new CheckBox { Text = path, Checked = false };
-                    catCheck.CheckedChanged += (s, e) =>
-                    {
-                        foreach (var child in children) child.Checked = catCheck.Checked;
-                    };
-                    categoryChecks.Add((catCheck, children));
-                    rows.Items.Add(catCheck);
-                }
-                var check = new CheckBox { Text = "    " + entry.Label, Checked = false };
-                entryChecks.Add((check, entry));
-                currentChildren!.Add(check);
-                rows.Items.Add(check);
-            }
-            var treeView = new Scrollable { Content = rows, Border = BorderType.Line, BackgroundColor = Colors.White };
-
-            btnApply = new Button
-            {
-                Text = "選択した特権を解放！",
-                Size = new Size(220, 40),
-                BackgroundColor = Colors.LightBlue,
-                Font = Fonts.Sans(SystemFonts.Default().Size, FontStyle.Bold)
-            };
-            btnApply.Click += OnApplyClicked;
-
-            btnLaunch = new Button { Text = "テスト起動", Size = new Size(140, 40), Enabled = false };
-            btnLaunch.Click += (s, e) => LaunchRunner();
-
-            lblStatus = new Label { Text = "" };
-
-            var layout = new DynamicLayout { Padding = new Padding(15), Spacing = new Size(8, 8) };
-            layout.Add(lblInfo);
-            layout.Add(rowInput);
-            layout.Add(rowRunner);
-            layout.Add(treeView, yscale: true);
-            layout.Add(new StackLayout
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 10,
-                Items = { btnApply, btnLaunch }
-            });
-            layout.Add(lblStatus);
-            Content = layout;
-        }
-
-        private async void OnApplyClicked(object? sender, EventArgs e)
-        {
-            if (isGenerating) return;
-            string inputPath = txtInputWin.Text;
-            if (string.IsNullOrWhiteSpace(inputPath) || !File.Exists(inputPath))
-            {
-                MessageBox.Show(this, $"入力ファイルが見つかりません:\n{inputPath}", "エラー", MessageBoxType.Error);
-                return;
-            }
-            var targets = entryChecks.Where(x => x.check.Checked == true)
-                                     .SelectMany(x => x.entry.Targets)
-                                     .ToList();
-            if (targets.Count == 0)
-            {
-                MessageBox.Show(this, "有効化する機能が選択されていません。", "エラー", MessageBoxType.Error);
-                return;
-            }
-
-            string cacheDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", "UndertaleCorruptor");
-            Directory.CreateDirectory(cacheDir);
-            string cacheOutput = Path.Combine(cacheDir, "debug_enabled.win");
-
-            isGenerating = true;
-            btnApply.Enabled = false;
-            btnLaunch.Enabled = false;
-            lblStatus.Text = "生成中...（画面はそのまま操作できます）";
-            try
-            {
-                var (backupPath, queued) = await Task.Run(() => DebugEngine.Apply(inputPath, cacheOutput, targets));
-                outputPath = cacheOutput;
-                btnLaunch.Enabled = true;
-                lblStatus.Text = "生成完了";
-                MessageBox.Show(this,
-                    $"完了しました！\n\n書き換え対象コード: {queued}件\n[出力]\n{outputPath}\n\n[原本バックアップ]\n{backupPath}",
-                    "完了", MessageBoxType.Information);
-            }
-            catch (Exception ex)
-            {
-                lblStatus.Text = "エラー";
-                MessageBox.Show(this, "エラーが発生しました:\n" + ex.Message, "エラー", MessageBoxType.Error);
-            }
-            finally
-            {
-                isGenerating = false;
-                btnApply.Enabled = true;
-            }
-        }
-
-        private void LaunchRunner()
-        {
-            if (string.IsNullOrWhiteSpace(outputPath) || !File.Exists(outputPath))
-            {
-                MessageBox.Show(this, "起動対象がありません。先に生成してください。", "エラー", MessageBoxType.Error);
-                return;
-            }
-            string runnerPath = txtRunnerPath.Text;
-            if (string.IsNullOrWhiteSpace(runnerPath) || !File.Exists(runnerPath))
-            {
-                MessageBox.Show(this, $"ランナーの実行ファイルが見つかりません:\n{runnerPath}", "エラー", MessageBoxType.Error);
-                return;
-            }
-            try
-            {
-                var psi = new ProcessStartInfo
-                {
-                    FileName = runnerPath,
-                    WorkingDirectory = Path.GetDirectoryName(runnerPath) ?? Environment.CurrentDirectory,
-                    UseShellExecute = false
-                };
-                psi.ArgumentList.Add("-game");
-                psi.ArgumentList.Add(outputPath);
-                Process.Start(psi);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, "ランナーの起動に失敗しました:\n" + ex.Message, "エラー", MessageBoxType.Error);
-            }
-        }
-    }
 
     internal static class Cli
     {
@@ -410,18 +212,4 @@ namespace UndertaleCorruptor
         }
     }
 
-    internal static class Program
-    {
-        [STAThread]
-        private static int Main(string[] args)
-        {
-            if (Cli.IsCliInvocation(args)) return Cli.Run(args);
-#if WINDOWS
-            new Application(Platforms.Wpf).Run(new MainForm(args));
-#else
-            new Application(Platforms.Gtk).Run(new MainForm(args));
-#endif
-            return 0;
-        }
-    }
 }

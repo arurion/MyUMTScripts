@@ -1,17 +1,17 @@
 # DebugToggleApp
 
-UNDERTALEのデバッグ機能を選択して強制有効化する独立ツールです。UndertaleModToolスクリプト `NoDebugFlag_DebugFunctionsToggle.csx` のスタンドアロン版で、CorruptorAppの「デバッグ機能」タブと同じ項目一覧（`CorruptorApp/DebugCatalog.cs`）を共有しています。
+UNDERTALEのデバッグ機能を選択して強制有効化する独立ツールです。UndertaleModToolスクリプト `NoDebugFlag_DebugFunctionsToggle.csx` のスタンドアロン版で、CorruptorAppの「デバッグ機能」タブと同じ項目一覧（`CorruptorApp/DebugCatalog.cs`）とツリー部品・スタイルを共有しています。GUIはAvalonia UIです。
 
 `global.debug` は立てず、選択したコード内の `if (global.debug == 1)` を `if (true)` に書き換えるため、デバッグモード全体にはならず、選んだ機能だけが有効になります。
 
 ## できること
 
 - ガスターのフォロワー出現、壁抜け、部屋ワープ、どこでもセーブ、次元ボックス、ショップ／ボス戦のデバッグキーなど93項目の選択式有効化
-- カテゴリ単位の一括チェック
+- カテゴリ単位の一括チェック（三状態表示）、展開・折りたたみ、キーボード操作
+- 実行時に保存ダイアログで出力先を選択（既定ファイル名は `<元の名前>_debug.win`）
 - 生成前に原本バックアップを `~/.cache/UndertaleCorruptor/original/` に保持（CorruptorAppと共通）
 - 入力と出力が同じパスなら中止（原本上書き防止）
 - 生成は非同期で、生成中も画面が固まらない
-- ランナーを `-game` 付きでテスト起動
 - GUIなしで生成するCLIモード
 
 ## ビルド
@@ -21,8 +21,7 @@ UNDERTALEのデバッグ機能を選択して強制有効化する独立ツー�
 ```bash
 git clone --recurse-submodules https://github.com/UnderminersTeam/UndertaleModTool.git
 cd MyUMTScripts/DebugToggleApp
-dotnet build -c Release            # Linux (Gtk)
-dotnet build -c Release -f net10.0-windows   # Windows (WPF)
+dotnet build -c Release   # Windows / Linux 共通
 ```
 
 想定する配置は次の通りです。

@@ -1,0 +1,38 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- フラットツリー行の標準選択・ホバー背景を消す -->
+  <Style Selector="ListBox.classicTree ListBoxItem">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.classicTree ListBoxItem:selected /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.classicTree ListBoxItem:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <!-- テキスト枠の通常時（透過枠1pxで選択時のガタつき防止） -->
+  <Style Selector="ListBox.classicTree Border.nodeLabel">
+    <Setter Property="Padding" Value="2,0" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <!-- フォーカスありの選択行：青塗り＋白文字 -->
+  <Style Selector="ListBox.classicTree:focus-within ListBoxItem:selected Border.nodeLabel">
+    <Setter Property="Background" Value="#0078D7" />
+    <Setter Property="BorderBrush" Value="#0078D7" />
+  </Style>
+  <Style Selector="ListBox.classicTree:focus-within ListBoxItem:selected TextBlock.nodeText">
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+
+  <!-- フォーカスなしの選択行：青の1px枠線のみ -->
+  <Style Selector="ListBox.classicTree:not(:focus-within) ListBoxItem:selected Border.nodeLabel">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="#0078D7" />
+  </Style>
+</Styles>

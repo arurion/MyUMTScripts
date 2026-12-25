@@ -1,23 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFrameworks>net10.0;net10.0-windows</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <ImplicitUsings>disable</ImplicitUsings>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
-    <EnableWindowsTargeting>true</EnableWindowsTargeting>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
-    <UseWPF>true</UseWPF>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Eto.Forms" Version="2.9.0" />
-    <PackageReference Include="Eto.Platform.Gtk" Version="2.9.0" Condition="'$(TargetFramework)' == 'net10.0'" />
-    <PackageReference Include="Eto.Platform.Wpf" Version="2.9.0" Condition="'$(TargetFramework)' == 'net10.0-windows'" />
-    <!-- デバッグ項目カタログはCorruptorAppと共有する -->
+    <PackageReference Include="Avalonia" Version="11.3.8" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.8" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.8" />
+    <!-- 起動・ツリー・カタログ・スタイルはCorruptorAppと共有する -->
+    <Compile Include="../CorruptorApp/Program.cs" Link="Program.cs" />
+    <Compile Include="../CorruptorApp/App.axaml.cs" Link="App.axaml.cs" />
+    <Compile Include="../CorruptorApp/WinFileTree.cs" Link="WinFileTree.cs" />
     <Compile Include="../CorruptorApp/DebugCatalog.cs" Link="DebugCatalog.cs" />
+    <AvaloniaXaml Include="../CorruptorApp/App.axaml" Link="App.axaml" />
+    <AvaloniaXaml Include="../CorruptorApp/ClassicTreeStyles.axaml" Link="ClassicTreeStyles.axaml" />
     <!-- UndertaleModToolをMyUMTScriptsと同じ階層にcloneする想定 -->
     <ProjectReference Include="../../UndertaleModTool/UndertaleModLib/UndertaleModLib.csproj" />
   </ItemGroup>

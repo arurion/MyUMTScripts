@@ -1,22 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFrameworks>net10.0;net10.0-windows</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <ImplicitUsings>disable</ImplicitUsings>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
-    <!-- Linux等からnet10.0-windowsをビルドできるようにする -->
-    <EnableWindowsTargeting>true</EnableWindowsTargeting>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
-    <UseWPF>true</UseWPF>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Eto.Forms" Version="2.9.0" />
-    <PackageReference Include="Eto.Platform.Gtk" Version="2.9.0" Condition="'$(TargetFramework)' == 'net10.0'" />
-    <PackageReference Include="Eto.Platform.Wpf" Version="2.9.0" Condition="'$(TargetFramework)' == 'net10.0-windows'" />
+    <PackageReference Include="Avalonia" Version="11.3.8" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.8" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.8" />
     <!-- UndertaleModToolをMyUMTScriptsと同じ階層にcloneする想定 -->
     <ProjectReference Include="../../UndertaleModTool/UndertaleModLib/UndertaleModLib.csproj" />
   </ItemGroup>

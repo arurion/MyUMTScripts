@@ -1,6 +1,6 @@
 # CorruptorApp
 
-UNDERTALEチートバグ動画向けに、UndertaleModToolのスクリプトとして作っていたCustom Corruptorを、Eto.FormsでスタンドアロンGUI化したものです。
+UNDERTALEチートバグ動画向けに、UndertaleModToolのスクリプトとして作っていたCustom Corruptorを、スタンドアロンGUI化したものです。GUIはAvalonia UIで、ツリーはWinFile風フラットツリー（1px枝線・固定行高・キーボード操作）です。
 
 PC故障後、Android端末のTermux + PRoot Ubuntu ARM64で開発していました。2026-12-17に会話ログから最終版`Program.cs`を復元し、Muse環境（x86_64 Linux、.NET SDK 10.0.405）でテストビルド成功を確認しています。
 
@@ -25,8 +25,7 @@ PC故障後、Android端末のTermux + PRoot Ubuntu ARM64で開発していま�
 ```bash
 git clone --recurse-submodules https://github.com/UnderminersTeam/UndertaleModTool.git
 cd MyUMTScripts/CorruptorApp
-dotnet build -c Release            # Linux (Gtk)
-dotnet build -c Release -f net10.0-windows   # Windows (WPF)
+dotnet build -c Release   # Windows / Linux 共通
 ```
 
 想定する配置は次の通りです。
@@ -75,7 +74,8 @@ dotnet CorruptorApp.dll --input data_original.win --output data.win --debug-all
 ## 検証状況
 
 - Windows実機: GUI起動、Seed 0 / Power 0.6生成、原本バックアップと上書き防止を確認
-- Linux (x86_64): ビルド、CLI生成（Windows版と生成物ハッシュ一致）、Gtk GUI起動を確認
+- Linux (x86_64): ビルド、CLI生成（生成物ハッシュが移行前と一致）、Avalonia GUI起動と描画を確認
+- Windows実機: Avalonia版ビルドとGUI起動を確認
 - デバッグ全93項目有効化でもGML逆コンパイル6272件エラー0を確認
 
 ## 未検証
