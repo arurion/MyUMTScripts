@@ -167,6 +167,21 @@
               <Button Grid.Column="2" Content="参照..." MinWidth="74"
                       Click="OnBrowseProdDirClicked" />
             </Grid>
+
+            <Border BorderBrush="#E8ECF2" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+              <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0" FontSize="12" FontWeight="SemiBold" Foreground="#334155"
+                             Text="設定と履歴ログの保存場所" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Content="フォルダを開く" MinWidth="104"
+                          Click="OnOpenConfigFolderClicked" />
+                </Grid>
+                <TextBlock x:Name="LblConfigPaths" FontSize="11.5" Foreground="#475569"
+                           TextWrapping="Wrap" LineHeight="18" />
+                <TextBlock FontSize="11.5" Foreground="#475569" TextWrapping="Wrap" LineHeight="18"
+                           Text="生成したファイルは ~/.cache/UndertaleCorruptor/ に、原本のバックアップはその中の original/ に保存されます。" />
+              </StackPanel>
+            </Border>
           </StackPanel>
         </Border>
       </TabItem>

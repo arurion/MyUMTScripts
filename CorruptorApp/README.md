@@ -65,7 +65,7 @@ dotnet CorruptorApp.dll --input data_original.win --output data.win --debug-all
 
 ## 実行履歴・生成物の場所
 
-- Seed履歴: 実行ファイルと同じフォルダの `seedHistory.log`
+- Seed履歴: `~/.config/UndertaleCorruptor/seedHistory.log`（生成ボタンを押した時点で追記。設定タブ「起動・出力設定」に保存場所の説明とフォルダを開くボタンあり）
 - 設定: `~/.config/UndertaleCorruptor/settings.json`
 - 生成キャッシュ: `~/.cache/UndertaleCorruptor/corrupt_seed{seed}.win`
 - 原本バックアップ: `~/.cache/UndertaleCorruptor/original/`（来歴は隣の `.txt`）

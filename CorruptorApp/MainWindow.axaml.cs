@@ -17,6 +17,12 @@ namespace UndertaleCorruptor
     public partial class MainWindow : Window
     {
         private readonly AppSettings _settings = AppSettings.Load();
+
+        private static string ConfigDir => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            ".config", "UndertaleCorruptor");
+
+        private static string HistoryLogPath => Path.Combine(ConfigDir, "seedHistory.log");
         private readonly WinFileTreeController _corruptTree;
         private readonly WinFileTreeController _debugTree;
         private string _outputPath = "";
@@ -49,6 +55,9 @@ namespace UndertaleCorruptor
             Closing += (_, _) => _settings.Save();
             UpdateItemPowerPanel();
             UpdateSummary();
+            LblConfigPaths.Text =
+                $"設定ファイル: {Path.Combine(ConfigDir, "settings.json")}\n" +
+                $"履歴ログ: {HistoryLogPath}（生成ボタンを押した時点でSeedとPowerを追記）";
         }
 
         private (List<WinFileTreeNode> corrupt, List<WinFileTreeNode> debug) BuildTrees()
@@ -298,6 +307,21 @@ namespace UndertaleCorruptor
             TxtBox64Path.IsEnabled = useBox64;
         }
 
+        private void OnOpenConfigFolderClicked(object? sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Directory.CreateDirectory(ConfigDir);
+                if (OperatingSystem.IsWindows())
+                    Process.Start(new ProcessStartInfo("explorer.exe", $"\"{ConfigDir}\"") { UseShellExecute = true });
+                else if (OperatingSystem.IsMacOS())
+                    Process.Start("open", ConfigDir);
+                else
+                    Process.Start("xdg-open", ConfigDir);
+            }
+            catch { }
+        }
+
         private async void OnBrowseInputClicked(object? sender, RoutedEventArgs e)
         {
             var path = await PickFileAsync("対象の .win ファイルを選択", TxtInputWin.Text, winOnly: true);
@@ -401,7 +425,8 @@ namespace UndertaleCorruptor
             Directory.CreateDirectory(cacheDir);
             string cacheOutput = Path.Combine(cacheDir, $"corrupt_seed{seedValue}.win");
 
-            string logSavedPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "seedHistory.log");
+            string logSavedPath = HistoryLogPath;
+            Directory.CreateDirectory(ConfigDir);
             try
             {
                 string customLog = "";
