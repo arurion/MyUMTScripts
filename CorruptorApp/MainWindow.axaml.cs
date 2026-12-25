@@ -462,7 +462,7 @@ namespace UndertaleCorruptor
             string baseDir = TxtProductionDir.Text ?? "";
             if (string.IsNullOrWhiteSpace(baseDir))
             {
-                await ShowMessageAsync("エラー", "「本番保存先」フォルダが指定されていません。");
+                await ShowMessageAsync("エラー", "「本番用コピーの保存先」フォルダが指定されていません。");
                 return;
             }
 

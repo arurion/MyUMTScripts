@@ -103,7 +103,7 @@
                   BorderBrush="#E8ECF2" BorderThickness="0,1,0,1"
                   Padding="14,8">
             <TextBlock FontSize="12" Foreground="#475569"
-                       Text="global.debug は変更せず、選択コード内の if (global.debug == 1) のみ有効化します（既定オフ）" />
+                       Text="global.debug自体は立てず、チェックした機能の判定だけを常に有効にします（初期状態はすべてオフ）" />
           </Border>
 
           <ListBox x:Name="DebugTreeList"
@@ -137,32 +137,32 @@
         <Border BorderBrush="#E8ECF2" BorderThickness="0,1,0,0" Padding="18,16">
           <StackPanel Spacing="14" MaxWidth="620" HorizontalAlignment="Left">
             <TextBlock FontSize="12" Foreground="#475569"
-                       Text="テスト起動・本番起動を行う場合のみ設定します。" />
+                       Text="生成するだけなら設定は不要です。生成したファイルをその場で起動するときに使います。" />
 
-            <Grid ColumnDefinitions="96,*,Auto" ColumnSpacing="8">
-              <TextBlock Grid.Column="0" Text="ランナー" FontSize="12" VerticalAlignment="Center" />
+            <Grid ColumnDefinitions="150,*,Auto" ColumnSpacing="8">
+              <TextBlock Grid.Column="0" Text="ゲーム実行ファイル" FontSize="12" VerticalAlignment="Center" />
               <TextBox x:Name="TxtRunnerPath" Grid.Column="1" Width="360"
-                       Watermark="UNDERTALE runner の実行ファイル"
+                       Watermark="UNDERTALE.exe のパス"
                        TextChanged="OnSettingsTextChanged" />
               <Button Grid.Column="2" Content="参照..." MinWidth="74"
                       Click="OnBrowseRunnerClicked" />
             </Grid>
 
-            <Grid ColumnDefinitions="96,Auto,*" ColumnSpacing="8">
+            <Grid ColumnDefinitions="150,Auto,*" ColumnSpacing="8">
               <TextBlock Grid.Column="0" Text="Box64" FontSize="12" VerticalAlignment="Center" />
               <CheckBox x:Name="ChkUseBox64" Grid.Column="1"
-                        Content="経由で起動" FontSize="12"
+                        Content="Box64経由で起動する" FontSize="12"
                         VerticalAlignment="Center"
                         IsCheckedChanged="OnBox64OptionChanged" />
               <TextBox x:Name="TxtBox64Path" Grid.Column="2"
-                       Watermark="box64"
+                       Watermark="box64コマンド（通常は box64 のまま）"
                        TextChanged="OnBox64OptionChanged" />
             </Grid>
 
-            <Grid ColumnDefinitions="96,*,Auto" ColumnSpacing="8">
-              <TextBlock Grid.Column="0" Text="本番保存先" FontSize="12" VerticalAlignment="Center" />
+            <Grid ColumnDefinitions="150,*,Auto" ColumnSpacing="8">
+              <TextBlock Grid.Column="0" Text="本番用コピーの保存先" FontSize="12" VerticalAlignment="Center" />
               <TextBox x:Name="TxtProductionDir" Grid.Column="1" Width="360"
-                       Watermark="日時＋Seed別フォルダの出力先"
+                       Watermark="本番起動時に「日時＋Seed」のフォルダを作る場所"
                        TextChanged="OnSettingsTextChanged" />
               <Button Grid.Column="2" Content="参照..." MinWidth="74"
                       Click="OnBrowseProdDirClicked" />

@@ -22,7 +22,7 @@
                   Click="OnBrowseInputClicked" />
         </Grid>
         <TextBlock FontSize="11.5" Foreground="#475569"
-                   Text="global.debug は変更せず、選択コード内の if (global.debug == 1) を if (true) に置換" />
+                   Text="global.debug自体は立てず、チェックした機能の判定だけを常に有効にします" />
       </StackPanel>
     </Border>
 
