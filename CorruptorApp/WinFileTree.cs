@@ -182,20 +182,16 @@ namespace UndertaleCorruptor
     }
 
     /// <summary>
-    /// 1行分の枝線（1px実線・末尾で止まる）とフォルダ／ページアイコン、[+]/[-]バッジを描画する軽量コントロール。
+    /// 1行分の枝線（1px実線・末尾で止まる）と枝線と[+]/[-]ボックスを描画する軽量コントロール。
     /// </summary>
     public sealed class TreeBranchControl : Control
     {
         public const double IndentStep = 18.0;
         public const double RowHeight = 20.0;
-        private const double IconWidth = 14.0;
 
         private static readonly Pen BranchPen = new(new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x80)), 1.0);
         private static readonly Pen OutlinePen = new(new SolidColorBrush(Color.FromRgb(0x40, 0x40, 0x40)), 1.0);
         private static readonly Pen BadgeInkPen = new(Brushes.Black, 1.0);
-        private static readonly IBrush FolderClosedFill = new SolidColorBrush(Color.FromRgb(0xF0, 0xC8, 0x50));
-        private static readonly IBrush FolderOpenFill = new SolidColorBrush(Color.FromRgb(0xFF, 0xE2, 0x80));
-        private static readonly IBrush PageFill = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
 
         public static readonly StyledProperty<WinFileTreeNode?> NodeProperty =
             AvaloniaProperty.Register<TreeBranchControl, WinFileTreeNode?>(nameof(Node));
@@ -226,8 +222,7 @@ namespace UndertaleCorruptor
         protected override Size MeasureOverride(Size availableSize)
         {
             int level = Node?.Level ?? 0;
-            double width = 4 + level * IndentStep + IconWidth + 4;
-            return new Size(width, RowHeight);
+            return new Size(14 + level * IndentStep, RowHeight);
         }
 
         protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -237,8 +232,8 @@ namespace UndertaleCorruptor
             if (Node is { HasChildren: true } node && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             {
                 double x = e.GetPosition(this).X;
-                double iconStart = 4 + node.Level * IndentStep - 2;
-                if (x >= iconStart && x <= Bounds.Width)
+                double bx = Math.Floor(14 + node.Level * IndentStep - IndentStep * 0.5) + 0.5;
+                if (x >= bx - 6 && x <= Bounds.Width)
                 {
                     ToggleRequested?.Invoke(this, EventArgs.Empty);
                     e.Handled = true;
@@ -253,13 +248,12 @@ namespace UndertaleCorruptor
 
             double h = Bounds.Height;
             double midY = Math.Floor(h * 0.5) + 0.5;
-            double iconX = 4 + node.Level * IndentStep;
+            double bx = Math.Floor(14 + node.Level * IndentStep - IndentStep * 0.5) + 0.5;
 
-            // 枝線（1px実線・末尾の縦線も正確に止める）
+            // 1. 枝線（1px実線・末尾でピタッと止まる）
             if (node.Parent is not null)
             {
-                double bx = Math.Floor(iconX - IndentStep * 0.5) + 0.5;
-                ctx.DrawLine(BranchPen, new Point(bx, midY), new Point(iconX, midY));
+                ctx.DrawLine(BranchPen, new Point(bx, midY), new Point(Bounds.Width, midY));
                 ctx.DrawLine(BranchPen, new Point(bx, 0), new Point(bx, midY));
                 if (!node.IsLastInLevel)
                     ctx.DrawLine(BranchPen, new Point(bx, midY), new Point(bx, h));
@@ -270,7 +264,7 @@ namespace UndertaleCorruptor
                 {
                     if (ancestor.Parent is not null && !ancestor.IsLastInLevel)
                     {
-                        double ax = Math.Floor(4 + ancLevel * IndentStep - IndentStep * 0.5) + 0.5;
+                        double ax = Math.Floor(14 + ancLevel * IndentStep - IndentStep * 0.5) + 0.5;
                         ctx.DrawLine(BranchPen, new Point(ax, 0), new Point(ax, h));
                     }
                     ancestor = ancestor.Parent;
@@ -278,31 +272,16 @@ namespace UndertaleCorruptor
                 }
             }
 
-            double iconY = Math.Floor((h - 12) * 0.5) + 0.5;
-
-            if (!node.HasChildren)
+            // 2. 子ありのみ 9x9 の [+] / [-] ボックス
+            if (node.HasChildren)
             {
-                // 葉ノードはページアイコン
-                ctx.DrawRectangle(PageFill, OutlinePen, new Rect(iconX + 2, iconY, 10, 12));
-                ctx.DrawLine(BranchPen, new Point(iconX + 4.5, iconY + 3.5), new Point(iconX + 9.5, iconY + 3.5));
-                ctx.DrawLine(BranchPen, new Point(iconX + 4.5, iconY + 6.5), new Point(iconX + 9.5, iconY + 6.5));
-                ctx.DrawLine(BranchPen, new Point(iconX + 4.5, iconY + 9.5), new Point(iconX + 8.5, iconY + 9.5));
-                return;
+                double boxX = bx - 4;
+                double boxY = Math.Floor((h - 9) * 0.5) + 0.5;
+                ctx.DrawRectangle(Brushes.White, OutlinePen, new Rect(boxX, boxY, 8, 8));
+                ctx.DrawLine(BadgeInkPen, new Point(boxX + 2, boxY + 4), new Point(boxX + 6, boxY + 4));
+                if (!NodeExpanded)
+                    ctx.DrawLine(BadgeInkPen, new Point(boxX + 4, boxY + 2), new Point(boxX + 4, boxY + 6));
             }
-
-            // フォルダアイコン＋[+]/[-]バッジ
-            bool isOpen = NodeExpanded;
-            ctx.DrawRectangle(FolderClosedFill, OutlinePen, new Rect(iconX, iconY, 6, 3));
-            ctx.DrawRectangle(isOpen ? FolderOpenFill : FolderClosedFill, OutlinePen, new Rect(iconX, iconY + 2, IconWidth, 9));
-            if (isOpen)
-                ctx.DrawRectangle(FolderOpenFill, OutlinePen, new Rect(iconX + 1, iconY + 5, IconWidth - 1, 6));
-
-            double badgeX = Math.Floor(iconX + 3) + 0.5;
-            double badgeY = Math.Floor(iconY + 3) + 0.5;
-            ctx.DrawRectangle(Brushes.White, OutlinePen, new Rect(badgeX, badgeY, 7, 7));
-            ctx.DrawLine(BadgeInkPen, new Point(badgeX + 1.5, badgeY + 3.5), new Point(badgeX + 5.5, badgeY + 3.5));
-            if (!isOpen)
-                ctx.DrawLine(BadgeInkPen, new Point(badgeX + 3.5, badgeY + 1.5), new Point(badgeX + 3.5, badgeY + 5.5));
         }
     }
 
