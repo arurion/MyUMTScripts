@@ -144,7 +144,7 @@ namespace UndertaleCorruptor
             {
                 DisplayTitle = Option.Power < 0
                     ? Option.OriginalText + " [Default]"
-                    : $"{Option.OriginalText} [Power: {Option.Power:F2}]";
+                    : $"{Option.OriginalText} [Power: {Option.Power.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)}]";
             }
         }
 

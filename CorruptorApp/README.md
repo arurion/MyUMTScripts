@@ -46,7 +46,8 @@ dotnet CorruptorApp.dll --input data_original.win --output data.win --debug-all
 ```
 
 - `--only` なし時は既定13項目のみ有効です。戦闘・物理系4項目は `--only` / `--power-for` で明示指定したときだけ有効になります
-- `--debug` は安定ID指定です（旧・番号指定は廃止）。`--debug` のみ単独指定もできます
+- `--debug` は安定ID指定です（旧・番号指定は廃止）。`--debug` だけでは既定13項目のコラプトも実行されるため、デバッグのみ適用するには `--debug-only` を付けます
+- `--only` 指定時は、指定しなかった項目（`ProtectFrisk` 含む）は無効になります
 - 入力と出力が同じパスなら中止します。既存の出力は `--force` なしでは上書きしません
 - 生成後は出力を再読み込みして検証し（`--no-verify` で省略可）、`<出力>.settings.txt` に条件を残します（`--no-settings` で省略可）
 

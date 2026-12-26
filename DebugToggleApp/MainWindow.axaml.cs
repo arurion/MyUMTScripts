@@ -106,8 +106,8 @@ public partial class MainWindow : Window
             }
         });
 
-        if (files.Count > 0)
-            TxtInputWin.Text = files[0].TryGetLocalPath() ?? "";
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } local)
+            TxtInputWin.Text = local;
     }
 
     private async void OnApplyClicked(object? sender, RoutedEventArgs e)
@@ -154,7 +154,12 @@ public partial class MainWindow : Window
         });
 
         if (saveFile == null) return;
-        string outputPath = saveFile.TryGetLocalPath() ?? "";
+        string? outputPath = saveFile.TryGetLocalPath();
+        if (string.IsNullOrEmpty(outputPath))
+        {
+            await ShowMessageAsync("エラー", "保存先のローカルパスを取得できませんでした。");
+            return;
+        }
 
         if (AtomicFile.AreSamePath(inputPath, outputPath))
         {

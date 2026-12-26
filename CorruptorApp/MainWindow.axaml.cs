@@ -169,19 +169,22 @@ public partial class MainWindow : Window
     private void OnOpenConfigFolderClicked(object? sender, RoutedEventArgs e)
         => OpenFolder(AppPaths.DataDir);
 
-    private static void OpenFolder(string path)
+    private void OpenFolder(string path)
     {
         try
         {
             Directory.CreateDirectory(path);
-            var psi = new ProcessStartInfo { UseShellExecute = true };
+            var psi = new ProcessStartInfo { UseShellExecute = false };
             if (OperatingSystem.IsWindows()) psi.FileName = "explorer.exe";
             else if (OperatingSystem.IsMacOS()) psi.FileName = "open";
             else psi.FileName = "xdg-open";
             psi.ArgumentList.Add(path);
             Process.Start(psi);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            LblStatus.Text = "フォルダを開けませんでした: " + ex.Message;
+        }
     }
 
     private void OnSaveBackupClicked(object? sender, RoutedEventArgs e)
@@ -403,9 +406,8 @@ public partial class MainWindow : Window
             AllowMultiple = false,
             SuggestedStartLocation = start
         });
-        if (folders.Count > 0)
+        if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } local)
         {
-            string local = folders[0].TryGetLocalPath() ?? "";
             TxtProductionDir.Text = local;
             _settings.ProductionOutputBaseDir = local;
             SaveSettingsQuiet();
