@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Security.Cryptography;
+using System.Linq;
 
 namespace UndertaleCorruptor;
 
@@ -17,7 +18,7 @@ public static class BackupManager
         string shortHash = inputHash[..8];
 
         // 既存バックアップはファイルサイズ一致したものだけハッシュ比較する
-        foreach (string existing in Directory.GetFiles(backupDir, "*.win"))
+        foreach (string existing in Directory.EnumerateFiles(backupDir).Where(p => p.EndsWith(".win", StringComparison.OrdinalIgnoreCase)))
         {
             if (AtomicFile.AreSamePath(existing, inputFull))
                 return existing;

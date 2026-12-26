@@ -67,7 +67,8 @@ public static partial class BattleCorruptor
 
         var blocks = MonsterBlockRegex().Matches(src)
             .Cast<Match>()
-            .Where(m => m.Groups[1].Value != "666") // デバッグダミー除外
+            .Where(m => m.Groups[1].Value is not ("10" or "666")) // 10=トリエル(条件付きATK/DEF), 666=デバッグダミー除外
+            .Where(m => !m.Groups[2].Value.Contains("if (", StringComparison.Ordinal)) // 条件分岐を含むブロックは行の抜き差しで壊れるため除外
             .Select(m => (
                 id: int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture),
                 bodyStart: m.Groups[2].Index,
@@ -222,13 +223,18 @@ public static partial class BattleCorruptor
                 {
                     if (push.ValueInt != 0)
                     {
-                        push.ValueInt = (int)Math.Round(push.ValueInt * factor);
+                        int v = (int)Math.Round(push.ValueInt * factor);
+                        if (v == 0 && varName is not ("friction" or "gravity"))
+                            v = push.ValueInt > 0 ? 1 : -1; // 弾速0化で永久停止させない
+                        push.ValueInt = v;
                         modified++;
                     }
                 }
                 else if (push.Kind == UndertaleInstruction.Opcode.PushI && push.ValueShort != 0)
                 {
                     int v = (int)Math.Round(push.ValueShort * factor);
+                    if (v == 0 && varName is not ("friction" or "gravity"))
+                        v = push.ValueShort > 0 ? 1 : -1;
                     push.ValueShort = (short)Math.Clamp(v, short.MinValue, short.MaxValue);
                     modified++;
                 }

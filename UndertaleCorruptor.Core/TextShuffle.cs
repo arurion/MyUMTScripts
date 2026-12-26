@@ -266,6 +266,10 @@ public static partial class TextShuffle
         }
 
         int changed = 0;
+        // MakeString は線形探索なので、既存文字列を辞書化して再利用する
+        var stringCache = new Dictionary<string, UndertaleString>(StringComparer.Ordinal);
+        foreach (var existing in data.Strings)
+            stringCache.TryAdd(existing.Content, existing);
         var sb = new StringBuilder();
         foreach (int eIdx in touchedEntries)
         {
@@ -292,7 +296,12 @@ public static partial class TextShuffle
             string oldStr = entry.Instr.ValueString!.Resource!.Content;
             if (!string.Equals(rebuilt, oldStr, StringComparison.Ordinal))
             {
-                entry.Instr.ValueString.Resource = data.Strings.MakeString(rebuilt);
+                if (!stringCache.TryGetValue(rebuilt, out var resource))
+                {
+                    resource = data.Strings.MakeString(rebuilt);
+                    stringCache[rebuilt] = resource;
+                }
+                entry.Instr.ValueString.Resource = resource;
                 changed++;
             }
         }

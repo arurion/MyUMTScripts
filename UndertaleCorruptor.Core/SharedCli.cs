@@ -39,7 +39,9 @@ public static class SharedCli
             Console.WriteLine("  CorruptorApp --list-options");
             Console.WriteLine("  CorruptorApp --list-debug");
             Console.WriteLine("※ --only なし時は既定13項目のみ有効（戦闘・物理系4項目は --only / --power-for で明示指定時のみ）。");
-            Console.WriteLine("※ --only 指定時は --power-for で別項目を指定するとエラーになります。--debug のみ単独指定可能です。");
+            Console.WriteLine("※ --only 指定時は --power-for で別項目を指定するとエラーになります。");
+            Console.WriteLine("※ --debug だけではコラプトも実行されます。デバッグのみ適用するには --debug-only を付けてください。");
+            Console.WriteLine("※ --only 指定時は、指定しなかった項目（ProtectFrisk 含む）は無効になります。");
         }
     }
 
@@ -53,6 +55,7 @@ public static class SharedCli
         var disabled = new HashSet<string>(StringComparer.Ordinal);
         var powerFor = new Dictionary<string, float>(StringComparer.Ordinal);
         var debugIds = new List<string>();
+        bool debugOnlyFlag = false;
 
         string? NextValue(ref int i, string option)
         {
@@ -91,6 +94,9 @@ public static class SharedCli
                     output = NextValue(ref i, arg); if (output == null) return 2;
                     break;
 
+                case "--debug-only" when !debugOnly:
+                    debugOnlyFlag = true;
+                    break;
                 case "--debug-all":
                     debugIds.AddRange(DebugCatalog.Entries.Select(e => e.Id));
                     break;
@@ -207,7 +213,7 @@ public static class SharedCli
         }
 
         var powers = new Dictionary<string, float>(StringComparer.Ordinal);
-        if (!debugOnly)
+        if (!debugOnly && !debugOnlyFlag)
         {
             if (only != null)
             {
