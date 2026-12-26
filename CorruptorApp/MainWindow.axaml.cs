@@ -171,6 +171,34 @@ public partial class MainWindow : Window
         catch { }
     }
 
+    private void OnSaveBackupClicked(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var (destDir, fileCount) = SaveBackup.Backup();
+            LblSaveBackup.Text = $"バックアップしました（{fileCount}ファイル）: {destDir}";
+        }
+        catch (Exception ex)
+        {
+            LblSaveBackup.Text = "バックアップ失敗: " + ex.Message;
+        }
+    }
+
+    private void OnOpenSaveBackupFolderClicked(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Directory.CreateDirectory(SaveBackup.BackupRootDir);
+            if (OperatingSystem.IsWindows())
+                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{SaveBackup.BackupRootDir}\"") { UseShellExecute = true });
+            else if (OperatingSystem.IsMacOS())
+                Process.Start("open", SaveBackup.BackupRootDir);
+            else
+                Process.Start("xdg-open", SaveBackup.BackupRootDir);
+        }
+        catch { }
+    }
+
     private void UpdateSummary()
     {
         if (_isGenerating || LblStatus == null) return;

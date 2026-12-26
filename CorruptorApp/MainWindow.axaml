@@ -182,6 +182,23 @@
                            Text="生成した一時ファイルはキャッシュフォルダに、原本のバックアップと履歴ログはデータフォルダ（original/ と history.log）に保存されます。旧バージョンの保存場所にあるファイルは移動・削除しません。" />
               </StackPanel>
             </Border>
+
+            <Border BorderBrush="#E8ECF2" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+              <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                  <TextBlock Grid.Column="0" FontSize="12" FontWeight="SemiBold" Foreground="#334155"
+                             Text="セーブデータのバックアップ" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Content="今すぐバックアップ" MinWidth="128"
+                          Click="OnSaveBackupClicked" />
+                  <Button Grid.Column="2" Content="フォルダを開く" MinWidth="104"
+                          Click="OnOpenSaveBackupFolderClicked" />
+                </Grid>
+                <TextBlock FontSize="11.5" Foreground="#475569" TextWrapping="Wrap" LineHeight="18"
+                           Text="UNDERTALEのセーブフォルダを、日時付きフォルダへ丸ごとコピーします。元のセーブには触りません。" />
+                <TextBlock x:Name="LblSaveBackup" FontSize="11.5" Foreground="#475569"
+                           TextWrapping="Wrap" LineHeight="18" />
+              </StackPanel>
+            </Border>
           </StackPanel>
         </Border>
       </TabItem>
