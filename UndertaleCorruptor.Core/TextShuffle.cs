@@ -269,7 +269,8 @@ public static partial class TextShuffle
         // MakeString は線形探索なので、既存文字列を辞書化して再利用する
         var stringCache = new Dictionary<string, UndertaleString>(StringComparer.Ordinal);
         foreach (var existing in data.Strings)
-            stringCache.TryAdd(existing.Content, existing);
+            if (existing?.Content != null)
+                stringCache.TryAdd(existing.Content, existing);
         var sb = new StringBuilder();
         foreach (int eIdx in touchedEntries)
         {

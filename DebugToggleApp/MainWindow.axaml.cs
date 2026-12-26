@@ -107,7 +107,7 @@ public partial class MainWindow : Window
         });
 
         if (files.Count > 0)
-            TxtInputWin.Text = files[0].Path.LocalPath;
+            TxtInputWin.Text = files[0].TryGetLocalPath() ?? "";
     }
 
     private async void OnApplyClicked(object? sender, RoutedEventArgs e)
@@ -154,7 +154,7 @@ public partial class MainWindow : Window
         });
 
         if (saveFile == null) return;
-        string outputPath = saveFile.Path.LocalPath;
+        string outputPath = saveFile.TryGetLocalPath() ?? "";
 
         if (AtomicFile.AreSamePath(inputPath, outputPath))
         {
@@ -182,7 +182,7 @@ public partial class MainWindow : Window
             string warnText = allWarnings.Count > 0 ? $"\n\n[警告 {allWarnings.Count}件]\n" + string.Join("\n", allWarnings) : "";
             string verifyText = res.VerifySummary != null ? $"\n[検証OK] {res.VerifySummary}" : "";
 
-            await ShowMessageAsync("完了",
+            await ShowMessageAsync(res.DebugResult.PatchedBlocks == 0 ? "変更なし（警告を確認）" : "完了",
                 $"有効化: {res.DebugResult.PatchedEntries}項目 / {res.DebugResult.PatchedBlocks}ブロック\n" +
                 $"[出力]\n{outputPath}\n\n[原本バックアップ]\n{res.BackupPath}\n\n[履歴ログ]\n{AppPaths.HistoryLogPath}" +
                 verifyText + warnText);

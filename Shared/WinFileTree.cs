@@ -86,7 +86,8 @@ namespace UndertaleCorruptor
                 foreach (var child in Children)
                 {
                     bool? childState = child.IsCheckedNullable;
-                    if (result == null && childState != null) result = childState;
+                    if (childState == null) return null;
+                    if (result == null) result = childState;
                     else if (result != childState) return null;
                 }
                 return result ?? _isChecked;

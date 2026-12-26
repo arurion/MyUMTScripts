@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     private string _outputPath = "";
     private int _lastGeneratedSeed;
     private bool _isGenerating;
+    private bool _loadingSettings;
     private bool _syncingPower;
     private float _basePower = 0.6f;
 
@@ -33,12 +34,20 @@ public partial class MainWindow : Window
 
         InitializeComponent();
 
-        TxtInputWin.Text = _settings.LastInputWin;
-        TxtRunnerPath.Text = _settings.RunnerPath;
-        ChkUseBox64.IsChecked = _settings.UseBox64;
-        TxtBox64Path.Text = _settings.Box64Path;
-        TxtBox64Path.IsEnabled = _settings.UseBox64;
-        TxtProductionDir.Text = _settings.ProductionOutputBaseDir;
+        _loadingSettings = true;
+        try
+        {
+            TxtInputWin.Text = _settings.LastInputWin;
+            TxtRunnerPath.Text = _settings.RunnerPath;
+            ChkUseBox64.IsChecked = _settings.UseBox64;
+            TxtBox64Path.Text = _settings.Box64Path;
+            TxtBox64Path.IsEnabled = _settings.UseBox64;
+            TxtProductionDir.Text = _settings.ProductionOutputBaseDir;
+        }
+        finally
+        {
+            _loadingSettings = false;
+        }
 
         _corruptTree = new WinFileTreeController(CorruptTreeList);
         _debugTree = new WinFileTreeController(DebugTreeList);
@@ -150,23 +159,27 @@ public partial class MainWindow : Window
 
     private void OnSettingsTextChanged(object? sender, TextChangedEventArgs e)
     {
-        if (TxtInputWin == null) return;
-        _settings.LastInputWin = TxtInputWin.Text ?? "";
-        _settings.RunnerPath = TxtRunnerPath.Text ?? "";
-        _settings.ProductionOutputBaseDir = TxtProductionDir.Text ?? "";
+        if (_loadingSettings) return;
+        if (ReferenceEquals(sender, TxtInputWin)) _settings.LastInputWin = TxtInputWin.Text ?? "";
+        else if (ReferenceEquals(sender, TxtRunnerPath)) _settings.RunnerPath = TxtRunnerPath.Text ?? "";
+        else if (ReferenceEquals(sender, TxtProductionDir)) _settings.ProductionOutputBaseDir = TxtProductionDir.Text ?? "";
     }
 
+    // ボタン表記どおりデータフォルダ（history.log / original/ / save-backups/）を開く
     private void OnOpenConfigFolderClicked(object? sender, RoutedEventArgs e)
+        => OpenFolder(AppPaths.DataDir);
+
+    private static void OpenFolder(string path)
     {
         try
         {
-            Directory.CreateDirectory(AppPaths.DataDir);
-            if (OperatingSystem.IsWindows())
-                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{AppPaths.DataDir}\"") { UseShellExecute = true });
-            else if (OperatingSystem.IsMacOS())
-                Process.Start("open", AppPaths.DataDir);
-            else
-                Process.Start("xdg-open", AppPaths.DataDir);
+            Directory.CreateDirectory(path);
+            var psi = new ProcessStartInfo { UseShellExecute = true };
+            if (OperatingSystem.IsWindows()) psi.FileName = "explorer.exe";
+            else if (OperatingSystem.IsMacOS()) psi.FileName = "open";
+            else psi.FileName = "xdg-open";
+            psi.ArgumentList.Add(path);
+            Process.Start(psi);
         }
         catch { }
     }
@@ -185,19 +198,7 @@ public partial class MainWindow : Window
     }
 
     private void OnOpenSaveBackupFolderClicked(object? sender, RoutedEventArgs e)
-    {
-        try
-        {
-            Directory.CreateDirectory(SaveBackup.BackupRootDir);
-            if (OperatingSystem.IsWindows())
-                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{SaveBackup.BackupRootDir}\"") { UseShellExecute = true });
-            else if (OperatingSystem.IsMacOS())
-                Process.Start("open", SaveBackup.BackupRootDir);
-            else
-                Process.Start("xdg-open", SaveBackup.BackupRootDir);
-        }
-        catch { }
-    }
+        => OpenFolder(SaveBackup.BackupRootDir);
 
     private void UpdateSummary()
     {
@@ -360,6 +361,7 @@ public partial class MainWindow : Window
 
     private void OnBox64OptionChanged(object? sender, RoutedEventArgs e)
     {
+        if (_loadingSettings) return;
         if (ChkUseBox64 == null || TxtBox64Path == null) return;
         bool useBox64 = ChkUseBox64.IsChecked ?? false;
         _settings.UseBox64 = useBox64;
@@ -403,7 +405,7 @@ public partial class MainWindow : Window
         });
         if (folders.Count > 0)
         {
-            string local = folders[0].Path.LocalPath;
+            string local = folders[0].TryGetLocalPath() ?? "";
             TxtProductionDir.Text = local;
             _settings.ProductionOutputBaseDir = local;
             SaveSettingsQuiet();
@@ -432,7 +434,7 @@ public partial class MainWindow : Window
             SuggestedStartLocation = start,
             FileTypeFilter = filters
         });
-        return files.Count > 0 ? files[0].Path.LocalPath : null;
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
 
     private async void OnCorruptClicked(object? sender, RoutedEventArgs e)
@@ -502,10 +504,13 @@ public partial class MainWindow : Window
             string verifyText = res.VerifySummary != null ? $"\n[検証OK] {res.VerifySummary}" : "";
             string debugText = debugIds.Count > 0 ? $"\n[デバッグ] {res.DebugResult.PatchedEntries}項目 / {res.DebugResult.PatchedBlocks}ブロック" : "";
             string textText = res.TextResult != null ? $"\n[テキスト] {res.TextResult.ValuesModified}件" : "";
+            string battleText = (res.BattleGroupsShuffled > 0 || res.MonsterStatsShuffled > 0 || res.BulletPhysicsModified > 0 || res.HeartPhysicsModified)
+                ? $"\n[戦闘・物理] 編成{res.BattleGroupsShuffled}件 / ステータス{res.MonsterStatsShuffled}件 / 弾幕定数{res.BulletPhysicsModified}箇所" + (res.HeartPhysicsModified ? " / ソウル物理変更" : "")
+                : "";
 
             await ShowMessageAsync("生成完了",
                 $"[出力]\n{_outputPath}\n\n[原本バックアップ]\n{res.BackupPath}\n\n[履歴ログ]\n{AppPaths.HistoryLogPath}" +
-                textText + debugText + verifyText + warnText);
+                textText + battleText + debugText + verifyText + warnText);
         }
         catch (Exception ex)
         {
@@ -542,6 +547,8 @@ public partial class MainWindow : Window
         {
             string buildDirName = $"corrupt_{DateTime.Now:yyyyMMdd_HHmmss}_seed{_lastGeneratedSeed}";
             string buildDir = Path.Combine(baseDir, buildDirName);
+            for (int i = 2; Directory.Exists(buildDir); i++)
+                buildDir = Path.Combine(baseDir, $"{buildDirName}-{i}");
             Directory.CreateDirectory(buildDir);
 
             string destWin = Path.Combine(buildDir, "data.win");
@@ -580,18 +587,18 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!useBox64 && OperatingSystem.IsLinux())
-        {
-            var mode = File.GetUnixFileMode(runnerPath);
-            if ((mode & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) == 0)
-            {
-                await ShowMessageAsync("エラー", $"ゲーム実行ファイルに実行権限がありません:\n{runnerPath}\nchmod +x を実行してください。");
-                return;
-            }
-        }
-
         try
         {
+            if (!useBox64 && OperatingSystem.IsLinux())
+            {
+                var mode = File.GetUnixFileMode(runnerPath);
+                if ((mode & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) == 0)
+                {
+                    await ShowMessageAsync("エラー", $"ゲーム実行ファイルに実行権限がありません:\n{runnerPath}\nchmod +x を実行してください。");
+                    return;
+                }
+            }
+
             var psi = new ProcessStartInfo
             {
                 FileName = fileName,
