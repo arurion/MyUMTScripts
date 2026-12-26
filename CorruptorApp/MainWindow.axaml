@@ -135,14 +135,15 @@
 
       <TabItem Header="起動・出力設定">
         <Border BorderBrush="#E8ECF2" BorderThickness="0,1,0,0" Padding="18,16">
-          <StackPanel Spacing="14" MaxWidth="620" HorizontalAlignment="Left">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="14" MaxWidth="720" HorizontalAlignment="Stretch">
             <TextBlock FontSize="12" Foreground="#475569"
                        Text="生成するだけなら設定は不要です。生成したファイルをその場で起動するときに使います。" />
 
             <Grid ColumnDefinitions="150,*,Auto" ColumnSpacing="8">
               <TextBlock Grid.Column="0" Text="ゲーム実行ファイル" FontSize="12" VerticalAlignment="Center" />
-              <TextBox x:Name="TxtRunnerPath" Grid.Column="1" Width="360"
-                       Watermark="UNDERTALE.exe のパス"
+              <TextBox x:Name="TxtRunnerPath" Grid.Column="1" MinWidth="0"
+                       Watermark="UNDERTALE.exe / runner のパス"
                        TextChanged="OnSettingsTextChanged" />
               <Button Grid.Column="2" Content="参照..." MinWidth="74"
                       Click="OnBrowseRunnerClicked" />
@@ -161,7 +162,7 @@
 
             <Grid ColumnDefinitions="150,*,Auto" ColumnSpacing="8">
               <TextBlock Grid.Column="0" Text="本番用コピーの保存先" FontSize="12" VerticalAlignment="Center" />
-              <TextBox x:Name="TxtProductionDir" Grid.Column="1" Width="360"
+              <TextBox x:Name="TxtProductionDir" Grid.Column="1" MinWidth="0"
                        Watermark="本番起動時に「日時＋Seed」のフォルダを作る場所"
                        TextChanged="OnSettingsTextChanged" />
               <Button Grid.Column="2" Content="参照..." MinWidth="74"
@@ -200,6 +201,7 @@
               </StackPanel>
             </Border>
           </StackPanel>
+          </ScrollViewer>
         </Border>
       </TabItem>
     </TabControl>
